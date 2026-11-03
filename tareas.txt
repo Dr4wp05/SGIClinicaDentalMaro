@@ -100,6 +100,21 @@ ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (PENDIENTE)
 [ ] Mantener inmutabilidad: los logs no se eliminan ni editan (solo lectura).
 
 -----------------------------------------------------------------------------
+NOTAS PARA LA PRÓXIMA SESIÓN (ETAPA 4 - BACKEND)
+-----------------------------------------------------------------------------
+- El frontend de la Etapa 4 ya está cableado (rutas, sidebar, login, vistas nuevas).
+- El backend NO tiene aún: `LogSistema`, `audit.py`, endpoints de cuenta/recuperación/auditoría.
+- `LogSistema` y `audit.py` deben crearse desde cero (no existen en el repo).
+- Archivos a agregar al chat al iniciar la próxima sesión:
+    * backend/inventario/models.py
+    * backend/inventario/serializers.py
+    * backend/inventario/views.py
+    * backend/config/settings.py
+    * backend/config/urls.py
+- Credenciales SMTP actualmente hardcodeadas en `settings.py` deben moverse a `.env`.
+- Problema de permisos Docker: `sudo usermod -aG docker $USER` + `newgrp docker`.
+
+-----------------------------------------------------------------------------
 ETAPA 5: Infraestructura y Despliegue (AWS & Terraform) (PENDIENTE)
 -----------------------------------------------------------------------------
 [ ] Scripts Terraform (IaC): Archivos `.tf` para EC2, Security Groups, y RDS (PostgreSQL).
