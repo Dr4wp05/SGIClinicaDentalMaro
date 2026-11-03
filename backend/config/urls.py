@@ -5,6 +5,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from inventario.views import (
     CustomTokenObtainPairView,
+    VerifyOTPView,
     usuario_actual_view,
     ProductoViewSet,
     LoteViewSet,
@@ -15,7 +16,7 @@ from inventario.views import (
     AlertaViewSet,
     ReportesViewSet,
     CargaMasivaViewSet,
-    KitProcedimientoViewSet # <-- Añadimos el import del nuevo ViewSet
+    KitProcedimientoViewSet
 )
 
 router = DefaultRouter()
@@ -33,6 +34,7 @@ router.register(r'kits', KitProcedimientoViewSet, basename='kits') # <-- Registr
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/token/', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/verify-otp/', VerifyOTPView.as_view(), name='token_verify_otp'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/usuario-actual/', usuario_actual_view, name='usuario_actual'),
     path('api/', include(router.urls)),

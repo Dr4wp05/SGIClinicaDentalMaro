@@ -3,7 +3,10 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.db.models import Sum
 from django.db.models.functions import Coalesce
 
-from .models import Producto, Lote, Categoria, MovimientoInventario, Proveedor, OrdenCompra, PerfilUsuario, KitProcedimiento, KitDetalle
+from .models import (
+    Producto, Lote, Categoria, MovimientoInventario, Proveedor,
+    OrdenCompra, PerfilUsuario, KitProcedimiento, KitDetalle, OTPCode
+)
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     @classmethod
@@ -21,19 +24,18 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         return token
 
     def validate(self, attrs):
-        data = super().validate(attrs)
-        perfil = getattr(self.user, 'perfil', None)
-        
-        # Inyectar respuesta en el cuerpo de la petición POST /api/token/
-        data['user'] = {
-            'id': self.user.id,
+        # Solo validamos credenciales; NO emitimos tokens todavía.
+        # Los tokens se emiten tras verificar el OTP en /api/token/verify-otp/.
+        super().validate(attrs)
+        return {
+            'otp_required': True,
             'username': self.user.username,
-            'email': self.user.email,
-            'first_name': self.user.first_name,
-            'last_name': self.user.last_name,
-            'rol': perfil.rol if perfil else 'ASISTENTE'
         }
-        return data
+
+
+class VerifyOTPSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    otp = serializers.CharField(min_length=6, max_length=6)
 
 class CategoriaSerializer(serializers.ModelSerializer):
     class Meta:

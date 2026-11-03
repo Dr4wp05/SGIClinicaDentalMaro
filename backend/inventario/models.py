@@ -1,5 +1,8 @@
+import random
 from django.db import models
 from django.contrib.auth.models import User
+from django.utils import timezone
+from datetime import timedelta
 
 class PerfilUsuario(models.Model):
     ROLES = [
@@ -128,3 +131,43 @@ class KitDetalle(models.Model):
 
     def __str__(self):
         return f"{self.cantidad_necesaria}x {self.producto.nombre} en {self.kit.nombre}"
+
+
+class OTPCode(models.Model):
+    """
+    Código OTP de un solo uso para autenticación multifactor (MFA).
+    Expira a los 5 minutos y se invalida tras 3 intentos fallidos.
+    """
+    MAX_INTENTOS = 3
+    MINUTOS_EXPIRACION = 5
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='otp_codes')
+    codigo = models.CharField(max_length=6)
+    creado_en = models.DateTimeField(auto_now_add=True)
+    expira_en = models.DateTimeField()
+    usado = models.BooleanField(default=False)
+    intentos = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['-creado_en']
+
+    def __str__(self):
+        return f"OTP {self.user.username} - {'usado' if self.usado else 'activo'}"
+
+    @classmethod
+    def generar_para(cls, user):
+        """Invalida OTPs previos y crea uno nuevo."""
+        cls.objects.filter(user=user, usado=False).update(usado=True)
+        codigo = f"{random.randint(0, 999999):06d}"
+        return cls.objects.create(
+            user=user,
+            codigo=codigo,
+            expira_en=timezone.now() + timedelta(minutes=cls.MINUTOS_EXPIRACION),
+        )
+
+    def esta_vigente(self):
+        return (not self.usado) and self.expira_en > timezone.now() and self.intentos < self.MAX_INTENTOS
+
+    def marcar_usado(self):
+        self.usado = True
+        self.save(update_fields=['usado'])
