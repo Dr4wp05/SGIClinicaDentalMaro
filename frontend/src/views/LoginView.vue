@@ -41,6 +41,12 @@
         >
           {{ authStore.loading ? 'Iniciando sesión...' : 'Ingresar al Sistema' }}
         </button>
+
+        <div class="text-center pt-2">
+          <router-link to="/recuperar" class="text-xs text-blue-600 hover:text-blue-800 underline">
+            ¿Olvidaste tu contraseña?
+          </router-link>
+        </div>
       </form>
 
       <!-- PASO 2: Verificación OTP -->

@@ -33,12 +33,12 @@
         </router-link>
 
         <router-link
-          to="/movimientos"
+          to="/auditoria"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"
-          :class="$route.path === '/movimientos' ? 'bg-teal-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'"
+          :class="$route.path === '/auditoria' ? 'bg-teal-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'"
         >
           <ArrowLeftRight class="w-4 h-4" />
-          Movimientos
+          Auditoría
         </router-link>
 
         <router-link
@@ -97,6 +97,13 @@
             <LogOut class="w-4 h-4" />
           </button>
         </div>
+        <router-link
+          to="/cuenta"
+          class="flex items-center gap-2 px-2 py-1.5 text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors"
+        >
+          <User class="w-3.5 h-3.5" />
+          Mi Cuenta
+        </router-link>
       </div>
 
       <div class="px-2 text-[11px] text-slate-500 space-y-0.5">
@@ -117,7 +124,8 @@ import {
   FileBarChart,
   Truck,
   Boxes,
-  LogOut
+  LogOut,
+  User
 } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/authStore'
 
