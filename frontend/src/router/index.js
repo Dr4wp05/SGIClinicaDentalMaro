@@ -5,6 +5,7 @@ import MovimientosView from '@/views/MovimientosView.vue'
 import OrdenesCompraView from '@/views/OrdenesCompraView.vue'
 import ReportesView from '@/views/ReportesView.vue'
 import ProveedoresView from '@/views/ProveedoresView.vue'
+import KitsView from '@/views/KitsView.vue'
 import LoginView from '@/views/LoginView.vue'
 
 const router = createRouter({
@@ -38,6 +39,12 @@ const router = createRouter({
       path: '/proveedores',
       name: 'proveedores',
       component: ProveedoresView,
+      meta: { requiresAuth: true, roles: ['ADMINISTRADOR', 'BODEGA'] }
+    },
+    {
+      path: '/kits',
+      name: 'kits',
+      component: KitsView,
       meta: { requiresAuth: true, roles: ['ADMINISTRADOR', 'BODEGA'] }
     },
     {
