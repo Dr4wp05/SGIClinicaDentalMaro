@@ -39,3 +39,4 @@ Thumbs.db
 .vscode/
 .idea/
 .obsidian/
+.aider*

@@ -110,8 +110,25 @@
                 <button 
                   @click="abrirModalLote(prod)" 
                   class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-2 py-1 rounded border border-slate-300 cursor-pointer"
+                  title="Ingresar nuevo lote"
                 >
                   + Lote
+                </button>
+                
+                <!-- Acciones de Edición y Desactivación (RF01) -->
+                <button 
+                  @click="abrirModalProducto(prod)" 
+                  class="bg-amber-100 hover:bg-amber-200 text-amber-700 text-xs px-2 py-1 rounded border border-amber-300 cursor-pointer"
+                  title="Editar Insumo"
+                >
+                  <Pencil class="w-3 h-3" />
+                </button>
+                <button 
+                  @click="confirmarDesactivar(prod)" 
+                  class="bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs px-2 py-1 rounded border border-rose-300 cursor-pointer"
+                  title="Desactivar Insumo (Soft Delete)"
+                >
+                  <Trash2 class="w-3 h-3" />
                 </button>
               </td>
             </tr>
@@ -160,16 +177,16 @@
       </table>
     </div>
 
-    <!-- MODAL NUEVO PRODUCTO -->
+    <!-- MODAL NUEVO / EDITAR PRODUCTO -->
     <div v-if="modalProductoOpen" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
       <div class="bg-white rounded-xl shadow-xl w-full max-w-lg p-6">
-        <h2 class="text-lg font-bold text-slate-800 mb-4">Crear Nuevo Insumo</h2>
+        <h2 class="text-lg font-bold text-slate-800 mb-4">{{ editandoProducto ? 'Editar Insumo' : 'Crear Nuevo Insumo' }}</h2>
         
         <form @submit.prevent="guardarProducto" class="space-y-4">
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Código de Barras *</label>
-              <input v-model="formProducto.codigo_barras" type="text" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+              <input v-model="formProducto.codigo_barras" type="text" required :disabled="editandoProducto" class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm disabled:bg-slate-100 disabled:text-slate-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre Insumo *</label>
@@ -224,7 +241,7 @@
           <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
             <button type="button" @click="modalProductoOpen = false" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded cursor-pointer">Cancelar</button>
             <button type="submit" :disabled="store.loading" class="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 cursor-pointer">
-              {{ store.loading ? 'Guardando...' : 'Guardar Insumo' }}
+              {{ store.loading ? 'Guardando...' : (editandoProducto ? 'Actualizar Insumo' : 'Guardar Insumo') }}
             </button>
           </div>
         </form>
@@ -319,7 +336,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { Download, Upload } from 'lucide-vue-next'
+import { Download, Upload, Pencil, Trash2 } from 'lucide-vue-next'
 import { useInventoryStore } from '@/stores/inventoryStore'
 
 const store = useInventoryStore()
@@ -329,6 +346,9 @@ const filtroCategoria = ref('')
 const loteDesplegado = ref(null)
 
 const modalProductoOpen = ref(false)
+const editandoProducto = ref(false)
+const productoIdEditar = ref(null)
+
 const modalLoteOpen = ref(false)
 const mostrarModalImportar = ref(false)
 const cargandoImportacion = ref(false)
@@ -362,8 +382,12 @@ onMounted(async () => {
   ])
 })
 
+// Filtrar los productos (solo los activos se muestran)
 const productosFiltrados = computed(() => {
   return store.productos.filter(p => {
+    // Primero, verificamos que esté activo (soft-delete)
+    if(p.activo === false) return false
+
     const coincideNombre = p.nombre.toLowerCase().includes(filtroBusqueda.value.toLowerCase()) ||
                            p.codigo_barras.toLowerCase().includes(filtroBusqueda.value.toLowerCase()) ||
                            (p.marca && p.marca.toLowerCase().includes(filtroBusqueda.value.toLowerCase()))
@@ -378,16 +402,35 @@ const toggleDetalleLotes = (id) => {
   loteDesplegado.value = loteDesplegado.value === id ? null : id
 }
 
-const abrirModalProducto = () => {
+// Abrir modal de Producto (sirve para Crear o Editar)
+const abrirModalProducto = (prod = null) => {
   errorForm.value = ''
-  formProducto.value = {
-    codigo_barras: '',
-    nombre: '',
-    marca: '',
-    categoria: store.categorias.length ? store.categorias[0].id : '',
-    proveedor_habitual: null,
-    unidad_medida: 'unidad',
-    stock_minimo: 5
+  if (prod) {
+    // MODO EDICIÓN
+    editandoProducto.value = true
+    productoIdEditar.value = prod.id
+    formProducto.value = {
+      codigo_barras: prod.codigo_barras,
+      nombre: prod.nombre,
+      marca: prod.marca || '',
+      categoria: prod.categoria,
+      proveedor_habitual: prod.proveedor_habitual,
+      unidad_medida: prod.unidad_medida,
+      stock_minimo: prod.stock_minimo
+    }
+  } else {
+    // MODO CREACIÓN
+    editandoProducto.value = false
+    productoIdEditar.value = null
+    formProducto.value = {
+      codigo_barras: '',
+      nombre: '',
+      marca: '',
+      categoria: store.categorias.length ? store.categorias[0].id : '',
+      proveedor_habitual: null,
+      unidad_medida: 'unidad',
+      stock_minimo: 5
+    }
   }
   modalProductoOpen.value = true
 }
@@ -405,13 +448,29 @@ const abrirModalLote = (producto = null) => {
   modalLoteOpen.value = true
 }
 
+// Acción de Crear o Actualizar Producto
 const guardarProducto = async () => {
   try {
     errorForm.value = ''
-    await store.crearProducto(formProducto.value)
+    if (editandoProducto.value) {
+        await store.actualizarProducto(productoIdEditar.value, formProducto.value)
+    } else {
+        await store.crearProducto(formProducto.value)
+    }
     modalProductoOpen.value = false
   } catch (err) {
     errorForm.value = err.message || 'Error al guardar el insumo'
+  }
+}
+
+// Acción Soft-Delete
+const confirmarDesactivar = async (prod) => {
+  if (confirm(`¿Estás seguro que deseas desactivar el insumo "${prod.nombre}"? Ya no aparecerá en el catálogo, pero su historial se mantendrá.`)) {
+    try {
+      await store.desactivarProducto(prod.id)
+    } catch (err) {
+      alert(err.message || 'Error al desactivar el insumo.')
+    }
   }
 }
 
@@ -425,7 +484,7 @@ const guardarLote = async () => {
   }
 }
 
-// NUEVA FUNCIÓN REFACCIONADA: Exportar usando Axios y el Store
+// Exportar usando Axios y el Store
 const descargarExcel = async () => {
   try {
     await store.exportarExcel()
@@ -434,7 +493,7 @@ const descargarExcel = async () => {
   }
 }
 
-// NUEVA FUNCIÓN REFACCIONADA: Importar usando Axios y el Store
+// Importar usando Axios y el Store
 const subirArchivo = async () => {
   const file = fileInput.value?.files[0]
   if (!file) return alert('Por favor selecciona un archivo Excel (.xlsx).')

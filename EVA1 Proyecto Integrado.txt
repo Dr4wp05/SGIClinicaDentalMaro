@@ -1,0 +1,1122 @@
+INFORME TÉCNICO DE PROYECTO
+Evaluación N°1
+
+NOMBRE: Franco Messina, Alonso Rodríguez
+CARRERA: Ingeniería en Informática
+ASIGNATURA: Proyecto Integrado IEI-N4
+PROFESOR: Juan Mir Castillo
+FECHA: 07/09/26
+
+ÍNDICE GENERAL
+INFORME TÉCNICO DE PROYECTO ................................................................................................ 1
+Evaluación N°1 ............................................................................................................................. 1
+ÍNDICE GENERAL ...................................................................................................................... 1
+RESUMEN EJECUTIVO ................................................................................................................ 2
+1. INTRODUCCIÓN Y DIAGNÓSTICO DEL NEGOCIO ................................................................. 4
+1.1. Contexto de la Organización y Problemática Operativa (Rúbrica 1.1.1.1) ........................... 5
+1.2. Tendencias Tecnológicas de TI e Impacto Operativo y Financiero (Rúbrica 1.1.1.2) ............. 5
+Impacto Financiero y Administrativo ..................................................................................... 5
+1.3. Priorización de Necesidades Tecnológicas (Rúbrica 1.1.1.3)............................................. 6
+1. Must Have (Imprescindibles para la operación inicial)......................................................... 6
+2. Should Have (Importantes para el lanzamiento operativo) ................................................... 7
+3. Could Have (Deseables para optimizar la gestión) .............................................................. 7
+4. Won't Have / Would Have (Postergadas para futuras versiones) ........................................... 7
+2. ESPECIFICACIÓN DE REQUERIMIENTOS Y HISTORIAS DE USUARIO .......................................... 8
+2.1. Clasificación de Requerimientos Funcionales y No Funcionales (Rúbrica 1.1.3.7 y 1.1.3.8) ... 9
+2.2. Matriz de Trazabilidad (Rúbrica 1.1.3.9)......................................................................... 10
+2.3. Historias de Usuario Adaptadas al Negocio (Rúbricas 1.1.2.4, 1.1.2.5 y 1.1.2.6) .................. 11
+Historia de Usuario 1: Descuento Móvil de Kits e Insumos por Atención Clínica ..................... 11
+Historia de Usuario 2: Gestión Integral de Lotes, Entradas y Mermas ..................................... 12
+Historia de Usuario 3: Emisión Unificada de Órdenes de Compra Automáticas ...................... 12
+Historia de Usuario 4: Monitoreo Estratégico y Auditoría de Movimientos ............................... 13
+3. ARQUITECTURA DE SOFTWARE Y DISEÑO TÉCNICO .............................................................. 13
+3.1. Propuesta de Solución y Stack Tecnológico ...................................................................... 14
+3.2. Diagramas del Sistema ................................................................................................... 14
+4. METODOLOGÍA DE TRABAJO, PLANIFICACIÓN Y ESTIMACIÓN ............................................. 18
+4.1. Selección de la Metodología TI y Su Idoneidad (Rúbrica 1.1.4.10) ................................... 19
+4.2. Justificación en Relación con el Cliente y la Problemática (Rúbrica 1.1.4.11) ................... 19
+4.3. Cuadro Comparativo de Metodologías Alternativas (Rúbrica 1.1.4.12) ............................ 19
+
+4.4. Planificación Unificada por Fases y Cronograma de Trabajo ........................................... 20
+Fase 1: Desarrollo Local y Lógica Principal del Software (Semanas 1 - 4 | Septiembre) ......... 21
+Fase 2: Perfeccionamiento de Interfaz de Usuario y Experiencia (UI/UX) (Semanas 5 - 6 | Fin de
+Septiembre - Inicios de Octubre) ..................................................................................... 21
+Fase 3: Depuración, Carga de Datos y Pruebas de Software (Semanas 7 - 8 | Octubre) ........ 21
+Fase 4: Despliegue en Infraestructura Cloud AWS (Semanas 9 - 10 | Octubre - Principios de
+Noviembre) .................................................................................................................... 22
+Fase 5: Pruebas de Integración General y Evaluación de Usuario (Semanas 11 - 12 |
+Noviembre) .................................................................................................................... 22
+5. CIBERSEGURIDAD, ASPECTOS ÉTICOS Y PROFESIONALES .................................................. 22
+5.1. Necesidades de Seguridad TI, Gestión de Riesgos y Marco Normativo (Rúbrica 1.1.5.13) .. 23
+Mecanismos Directos de Seguridad Implementados ........................................................ 23
+Implicancias y Análisis de Riesgo Financiero .................................................................... 23
+Cumplimiento Normativo y Leyes Chilenas ...................................................................... 24
+5.2. Impacto Ético y Profesional (Rúbrica 1.1.5.14) .............................................................. 25
+6. CONCLUSIONES Y TRABAJO FUTURO ................................................................................ 25
+6.1. Conclusiones y Síntesis de los Aportes ......................................................................... 26
+6.2. Proyección de Evolutivos y Trabajo Futuro ..................................................................... 26
+7. REFERENCIAS BIBLIOGRÁFICAS ........................................................................................... 28
+
+RESUMEN EJECUTIVO
+El presente informe técnico expone la arquitectura, diseño e implementación del Sistema de
+Gestión de Inventario de Insumos Clínicos desarrollado para la Clínica Dental Maró (Temuco,
+Chile). La institución, especializada en atención odontológica integral afronta ineficiencias
+operativas asociadas al control manual de sus materiales de trabajo. La ausencia de un software
+centralizado genera mermas por vencimiento de productos (anestésicos, resinas, materiales de
+impresión), pérdidas de stock por falta de trazabilidad en las salidas hacia los boxes clínicos y
+demoras en el reabastecimiento. Esta problemática representa pérdidas financieras anuales
+estimadas entre $4.000.000 y $6.000.000 CLP en un escenario operacional promedio.
+Para resolver esta situación, el objetivo central del proyecto es implementar una plataforma
+informática web y móvil que automatice y audite el ciclo de vida de los insumos clínicos en tiempo
+real. El software integra la lógica de rotación de inventarios, el control de stock mínimo con alertas
+proactivas vía correo electrónico y un módulo de trazabilidad inmutable de transacciones
+(entradas, consumos, pérdidas y ajustes). Además, ofrece un panel analítico (BI) que facilita la
+toma de decisiones gerenciales y la generación de órdenes de compra con proveedores.
+El stack seleccionado proporciona un desempeño modular, seguro y escalable:
+•
+
+•
+
+•
+
+Backend: Django y Django REST Framework (DRF) para la construcción de una API
+RESTful desacoplada, con autenticación por tokens JWT y control de acceso basado en
+roles (RBAC).
+Frontend / Móvil: Vue 3 (Composition API) junto a TailwindCSS para la interfaz web
+corporativa, e integración con Capacitor para el empaquetado móvil nativo y escaneo de
+códigos de barra/QR mediante la cámara del smartphone.
+Persistencia & Despliegue: Base de datos relacional PostgreSQL 15 (integridad ACID),
+contenerización con Docker Compose y despliegue en infraestructura cloud con AWS EC2 y
+Nginx.
+
+El cumplimiento de los estándares de ciberseguridad se fortalece mediante la incorporación de
+Autenticación Multifactor y el cifrado de datos en tránsito, alineándose con la legislación chilena
+sobre protección de datos personales y delitos informáticos.
+Gracias a los beneficios clave proyectados tras la puesta en marcha, se espera una reducción de
+la merma por insumos caducados en box, la optimización del presupuesto de compras
+mediante reportes de consumo real, la reducción del riesgo de desabastecimiento durante
+procedimientos médicos y el resguardo de la información para auditorías internas.
+
+1. INTRODUCCIÓN Y DIAGNÓSTICO DEL NEGOCIO
+1.1. Contexto de la Organización y Problemática Operativa (Rúbrica 1.1.1.1)
+La Clínica Dental Maró, ubicada en Avenida Pablo Neruda 1790 (Temuco), es un centro
+odontológico integral que ofrece atención especializada para toda la familia. La institución cuenta
+con una unidad especializada como Maró Kids y mantiene convenios institucionales con
+organismos locales como el Servicio de Bienestar de la Universidad de La Frontera (UFRO). La
+operación diaria requiere un flujo constante de insumos clínicos de alta rotación (anestésicos,
+resinas, agujas, guantes, material de impresión y kits de profilaxis) para abastecer de manera
+simultánea sus distintos boxes de atención.
+Actualmente, la gestión de inventario en la clínica padece de una falta de automatización y
+centralización. Esta desconexión operativa genera merma por insumos vencidos al carecer de un
+control estricto de caducidades, pérdidas de stock por la ausencia de trazabilidad en las salidas
+desde bodega hacia los boxes y discrepancias constantes en los conteos de existencias.
+Asimismo, la elaboración manual de órdenes de reposición entorpece la planificación financiera e
+incrementa el riesgo de desabastecimiento en procedimientos críticos.
+Para mitigar esta problemática, la solución propuesta integra buenas prácticas reconocidas por la
+industria de TI y salud:
+•
+•
+•
+
+Estrategia FEFO (First Expired, First Out): Prioriza la salida del material con fecha de
+vencimiento más próxima para evitar la caducidad en estantería.
+Marcos de gestión ITIL v4: Aportan buenas pr
+Estándar ISO/IEC/IEEE 12207: Aporta un ciclo de vida estructurado en el desarrollo del
+software.
+
+1.2. Tendencias Tecnológicas de TI e Impacto Operativo y Financiero (Rúbrica 1.1.1.2)
+El proyecto adopta tendencias de arquitectura e infraestructura modernas para resolver el flujo
+operativo del centro clínico:
+•
+•
+
+•
+
+Arquitectura Cloud-Native y Contenerización: Despliegue en AWS EC2 gestionado
+mediante contenedores Docker, facilitando la independencia del entorno de ejecuci
+Desarrollo Móvil y Captura Descentralizada: Implementación de una aplicación híbrida
+(Vue 3 + Capacitor) que permite al personal de bodega y asistentes escanear insumos
+mediante la cámara del dispositivo móvil directamente en el punto de uso o
+almacenamiento.
+Notificaciones Automatizadas: Servicio integrado de alertas vía SMTP (Gmail) que
+notifica de manera proactiva sobre productos próximos a caducar o que hayan traspasado
+el umbral de stock mínimo.
+
+Impacto Financiero y Administrativo
+La ausencia de un sistema de control de existencias en una clínica odontológica de mediana
+escala representa pérdidas directas de capital operativo. Considerando el volumen habitual de
+insumos críticos de alta rotación, se proyectan tres escenarios de pérdida anual por concepto de
+mermas, caducidad no detectada y compras de emergencia sobrevaloradas:
+1. Escenario Optimista (Control deficiente marginal): Pérdida estimada de $1.800.000 a
+$2.500.000 CLP anuales. Representa el descarte esporádico de insumos estéticos o de
+alta especialidad vencidos en box y pequeñas mermas no registradas.
+2. Escenario Realista (Operación manual sin trazabilidad): Pérdida estimada de
+$4.000.000 a $6.000.000 CLP anuales. Corresponde a la caducidad sistemática de lotes de
+anestésicos y resinas, sumado al sobrecosto por compras de urgencia a proveedores
+locales debido a la falta de alertas preventivas.
+3. Escenario Crítico (Descontrol de bodega y mermas desatendidas): Pérdida estimada
+de $8.500.000 a $12.000.000 CLP anuales. Involucra fugas no auditadas de inventario,
+vencimiento masivo de insumos por acumulación en bodega sin rotación FEFO e
+interrupción del flujo de caja por stock inmovilizado.
+Nota metodológica: Los valores y escenarios financieros expuestos en esta sección corresponden a un modelo de
+simulación proyectado para fines de evaluación técnica y académica, basándose en parámetros estándar de la
+industria odontológica y costos promedio de mercado
+
+La implementación del sistema reduce estos costos a cifras marginales, optimizando las compras
+de reposición mediante informes consolidados de consumo y asegurando la disponibilidad de
+insumos en cada atención clínica.
+1.3. Priorización de Necesidades Tecnológicas (Rúbrica 1.1.1.3)
+Para determinar el orden de implementación y asegurar un desarrollo alineado con las urgencias
+operativas de Clínica Dental Maró, se utiliza la metodología de priorización MoSCoW. Este
+enfoque clasifica los requerimientos tecnológicos en cuatro niveles de jerarquía, justificando la
+importancia estratégica y el impacto de cada necesidad en el proyecto:
+1. Must Have (Imprescindibles para la operación inicial)
+Son las funcionalidades críticas que constituyen el núcleo del sistema informático. Sin estas
+capacidades, la solución no puede entrar en producción:
+•
+
+Módulo de Gestión Centralizada de Productos y Lotes: Catálogo maestro que permite
+registrar, modificar y categorizar los insumos odontológicos, junto con la gestión explícita de
+lotes y sus fechas de vencimiento. Es la base indispensable para Es la base indispensable
+para reducir el descontrol y mejorar la trazabilidad del inventario.
+
+•
+
+•
+
+Control de Stock en Tiempo Real: Actualización automática e inmediata de las existencias
+disponibles ante cada ingreso o egreso de materiales realizado desde los boxes o la
+bodega central.
+Sistema de Autenticación y Control de Accesos (JWT / RBAC): Seguridad perimetral del
+sistema para garantizar que solo usuarios autorizados accedan a sus funciones
+correspondientes.
+
+2. Should Have (Importantes para el lanzamiento operativo)
+Funcionalidades de alto valor agregado que resuelven directamente los dolores del negocio,
+aunque su ausencia temporal no interrumpe el registro básico de datos:
+•
+
+•
+
+Trazabilidad e Historial Auditable de Movimientos: Registro inalterable de cada
+transacción (ingresos, salidas, mermas por rotura o vencimiento, y ajustes manuales).
+Permite realizar auditorías internas y fundamenta la responsabilidad operativa del personal.
+Motor de Alertas Automáticas de Stock Mínimo y Vencimiento: Notificaciones enviadas
+vía SMTP a los encargados cuando un insumo está próximo a vencer o cruza el umbral de
+stock mínimo configurable.
+
+3. Could Have (Deseables para optimizar la gestión)
+Características que mejoran la experiencia de usuario y la eficiencia administrativa, pero que
+pueden diferirse sin afectar el flujo principal:
+•
+
+•
+
+Generación de Órdenes de Compra Editables (Excel/Word/PDF): Exportación
+automática de borradores de reabastecimiento en formatos procesables mediante la librería
+OpenPyXL. Esto agiliza la relación con proveedores sin requerir la confección manual de
+documentos.
+Captura Móvil con Escáner Integrado: Uso de la cámara del dispositivo móvil mediante
+Capacitor para la lectura rápida de códigos de barra o QR en bodega.
+
+4. Won't Have / Would Have (Postergadas para futuras versiones)
+Funcionalidades evaluadas que, si bien aportan valor analítico avanzado, no son requeridas para
+la puesta en marcha inicial del sistema y quedan condicionadas a futuras fases de expansión:
+•
+
+•
+
+Módulo de Proyecciones de Demanda y Análisis Predictivo: Algoritmos basados en
+datos históricos para predecir patrones de consumo según estacionalidad clínica. Se
+posterga hasta contar con un historial acumulado de transacciones superior a 6 meses.
+Integración Directa mediante API con Proveedores Externos: Conexión automatizada
+con los sistemas B2B de los proveedores de insumos dentales para la compra directa sin
+
+intermediación humana. Se descarta para el lanzamiento inicial debido a la diversidad y
+falta de APIs estándar en los proveedores locales.
+
+2. ESPECIFICACIÓN DE REQUERIMIENTOS Y HISTORIAS DE
+USUARIO
+2.1. Clasificación de Requerimientos Funcionales y No Funcionales (Rúbrica
+1.1.3.7 y 1.1.3.8)
+Categoría
+
+Descripción Breve
+
+Importancia / Relevancia en el
+Proyecto
+
+Funcional
+
+Gestión de Productos:
+Registrar, modificar,
+consultar y desactivar
+insumos.
+
+Base del catálogo maestro de la
+clínica.
+
+Funcional
+
+Control de Stock:
+Actualización automática de
+existencias ante entradas y
+salidas.
+
+Permite mantener actualizadas
+las existencias registradas en
+tiempo real, mejorando la
+precisión del control de inventario.
+
+Funcional
+
+Stock Mínimo: Definición y
+monitoreo de umbrales por
+producto.
+
+Evita el desabastecimiento en
+atenciones odontológicas.
+
+RF04
+
+Funcional
+
+Registro de
+Vencimientos: Control por
+lotes y fecha de expiración.
+
+Reduce el riesgo de utilización de
+insumos caducados mediante el
+control de lotes y fechas de
+vencimiento.
+
+RF05
+
+Funcional
+
+Alertas de Bajo Stock:
+Notificaciones automáticas.
+
+Informa preventivamente al
+comprador.
+
+Funcional
+
+Alertas de Vencimiento:
+Avisos según margen
+configurable.
+
+Permite la rotación preventiva de
+insumos antes de su vencimiento.
+
+Funcional
+
+Órdenes de Compra:
+Generación de formatos
+editables (Word/Excel).
+
+Agiliza el proceso de
+reabastecimiento con proveedores.
+
+Código
+
+RF01
+
+RF02
+
+RF03
+
+RF06
+
+RF07
+
+Funcional
+
+Historial de Movimientos:
+Trazabilidad inmutable de
+transacciones.
+
+Permite auditorías internas y
+control de pérdidas.
+
+RF09
+
+Funcional
+
+Consultas y Reportes:
+Tableros e informes
+consolidados.
+
+Fundamento para decisiones
+administrativas estratégicas.
+
+RNF01
+
+No
+Funcional
+
+Seguridad: Autenticación
+por roles (JWT).
+
+Protege la integridad de la
+información clínica.
+
+RNF02
+
+No
+Funcional
+
+Disponibilidad: Sistema
+activo durante jornada
+clínica.
+
+Garantiza continuidad operativa en
+atención a pacientes.
+
+RNF03
+
+No
+Funcional
+
+Usabilidad: Interfaz
+intuitiva responsive/móvil.
+
+Facilita la adopción por asistentes y
+bodegueros.
+
+RNF04
+
+No
+Funcional
+
+Rendimiento: Tiempos de
+respuesta menores a 3
+segundos.
+
+Evita cuellos de botella en el
+registro de insumos.
+
+RNF05
+
+No
+Funcional
+
+Integridad de Datos:
+Consistencia transaccional
+ACID.
+
+Previene inconsistencias en
+registros de inventario.
+
+RF08
+
+2.2. Matriz de Trazabilidad (Rúbrica 1.1.3.9)
+
+Objetivo Específico de
+Clínica Maró
+1. Registrar y mantener
+actualizado el stock de
+insumos clínicos.
+2. Controlar las
+entradas y salidas de
+productos en tiempo
+real.
+
+Requerimientos
+Funcionales
+Asociados
+
+RF01, RF02
+
+RF02, RF08
+
+Requerimientos
+No Funcionales
+Asociados
+
+Impacto Operativo
+Esperado
+
+RNF01, RNF05
+
+Visibilidad exacta de
+existencias, reduciendo
+compras duplicadas.
+
+RNF03, RNF04
+
+Registro inmediato
+desde la app móvil al
+ingresar o retirar
+insumos.
+
+3. Configurar niveles
+mínimos de stock para
+cada producto.
+
+4. Gestionar las fechas
+de vencimiento de los
+insumos almacenados.
+5. Generar alertas
+automáticas por bajo
+stock y vencimientos
+próximos.
+6. Facilitar la
+generación de órdenes
+de compra para
+reposición de
+productos.
+7. Mantener un historial
+completo de
+movimientos realizados
+en el inventario.
+8. Proporcionar
+información confiable
+para la toma de
+decisiones
+administrativas.
+
+RF03, RF05
+
+RF04, RF06
+
+RF05, RF06
+
+RF07, RF09
+
+RF08
+
+RF09
+
+RNF02, RNF05
+
+Erradicación del
+desabastecimiento de
+insumos durante la
+atención de pacientes.
+
+RNF05
+
+Aplicación del criterio
+FEFO para evitar
+mermas por productos
+caducados.
+
+RNF02, RNF04
+
+Envío de notificaciones
+proactivas vía SMTP a
+los encargados.
+
+RNF03
+
+Automatización de
+archivos editables en
+Excel/Word para
+proveedores.
+
+RNF01, RNF05
+
+Trazabilidad completa de
+las transacciones para
+auditoría interna.
+
+RNF04, RNF05
+
+Optimización del
+presupuesto de compras
+mediante reportes
+analíticos.
+
+2.3. Historias de Usuario Adaptadas al Negocio (Rúbricas 1.1.2.4, 1.1.2.5 y
+1.1.2.6)
+Historia de Usuario 1: Descuento Móvil de Kits e Insumos por Atención Clínica
+•
+•
+
+ID: HU-01
+Perfil de Acceso: Dentista / Asistente Clínico (App Móvil)
+
+•
+
+•
+
+Enunciado: Como Dentista o Asistente de Box, quiero descontar de forma rápida un kit
+básico o insumo individual desde la aplicación móvil al iniciar una atención en box, para
+registrar el consumo en tiempo real sin entorpecer el flujo de trabajo ni requerir procesos
+administrativos complejos.
+Criterios de Aceptación:
+o Dado que el usuario ha iniciado sesión en la app móvil y prepara la bandeja de
+atención para un procedimiento (ej. Kit Diagnóstico / Profilaxis Infantil),
+o Cuando seleccione el botón "Consumo de Kit" o escanee con la cámara del
+smartphone el código QR/barras del insumo,
+o Entonces el sistema debe descontar en menos de 2 segundos la unidad
+correspondiente del stock activo, aplicando automáticamente el criterio FEFO (First
+Expired, First Out) sobre los lotes más próximos a vencer y registrando el consumo
+asociado al box de atención.
+
+Historia de Usuario 2: Gestión Integral de Lotes, Entradas y Mermas
+•
+•
+•
+
+•
+
+ID: HU-02
+Perfil de Acceso: Bodeguero / Administrador (Panel Web y Móvil)
+Enunciado: Como Encargado de Bodega o Administrador del sistema, quiero registrar la
+entrada de nuevos lotes y clasificar insumos dañados o vencidos como "Merma/Pérdida",
+para mantener el stock físico perfectamente sincronizado con el inventario digital y contar
+con trazabilidad inmutable.
+Criterios de Aceptación:
+o Dado que el usuario identifica un insumo estropeado o recibe una orden de entrega
+de un proveedor en la bodega,
+o Cuando ingrese los datos del lote (número, fecha de vencimiento y cantidad) o
+seleccione un lote activo marcando el motivo de salida ("Daño Físico / Vencimiento"),
+o Entonces el sistema debe actualizar inmediatamente el stock disponible, enviar las
+alertas preventivas si se cruza el umbral de stock mínimo y guardar el movimiento en
+el historial inmutable con la fecha, hora y usuario responsable.
+
+Historia de Usuario 3: Emisión Unificada de Órdenes de Compra Automáticas
+•
+•
+•
+
+•
+
+ID: HU-03
+Perfil de Acceso: Bodeguero / Administrador (Panel Web)
+Enunciado: Como Bodeguero/Administrador de la clínica, quiero generar borradores de
+órdenes de compra en formatos editables directamente desde las alertas de bajo stock,
+para reabastecer la bodega con los proveedores habituales sin tener que cambiar de
+cuenta ni recurrir a procesos manuales en papel o planillas.
+Criterios de Aceptación:
+o Dado que el sistema detecta productos por debajo del stock mínimo crítico,
+
+o Cuando el usuario acceda al módulo de reabastecimiento y presione "Generar
+Orden de Compra",
+o Entonces la plataforma debe consolidar los insumos requeridos con sus
+proveedores habituales y descargar un archivo editable en formato Excel/PDF listo
+para envío por correo electrónico (SMTP).
+Historia de Usuario 4: Monitoreo Estratégico y Auditoría de Movimientos
+•
+•
+•
+
+•
+
+ID: HU-04
+Perfil de Acceso: Gerencia / Auditoría (Panel Web)
+Enunciado: Como Gerente o Auditor de la clínica, quiero consultar tableros analíticos (BI) y
+el historial completo de transacciones, para evaluar la rotación de inventario, controlar
+pérdidas financieras y tomar decisiones de compra basadas en consumo real.
+Criterios de Aceptación:
+o Dado que el usuario ingresa al panel gerencial del sistema,
+o Cuando filtre por un rango de fechas o seleccione la vista de "Análisis de Rotación
+de Inventario",
+o Entonces el sistema debe desplegar gráficos interactivos y tablas exportables que
+detallen los insumos de mayor/menor consumo, el capital total inmovilizado en
+bodega y la trazabilidad auditable de todas las mermas registradas por el personal.
+
+3. ARQUITECTURA DE SOFTWARE Y DISEÑO TÉCNICO
+3.1. Propuesta de Solución y Stack Tecnológico
+•
+•
+•
+•
+
+Backend: Python 3 / Django REST Framework (API RESTful), SimpleJWT para
+autenticación basada en Tokens.
+Frontend / Móvil: Vue 3 (Composition API) + Vite + TailwindCSS + Capacitor
+(Empaquetado Nativo para Android/iOS).
+Base de Datos & Almacenamiento: PostgreSQL 15, Pandas + OpenPyXL para
+generación de reportes en Excel.
+Infraestructura: Contenedores con Docker Compose, servidor web Gunicorn / Nginx
+desplegado en AWS EC2, envío de notificaciones vía SMTP Gmail.
+
+3.2. Diagramas del Sistema
+•
+
+Diagrama de Casos de Uso: Mapeo de interacción entre los 3 actores principales y el
+sistema.
+
+En la modelación inicial de requisitos se evaluó la división en 4 actores teóricos (Administrador,
+
+Encargado de Bodega, Comprador y Auditor). Sin embargo, tras analizar la realidad operativa y la
+escala del cliente (Clínica Dental Maró), se rechazó dicha segmentación por considerarse una
+sobre-ingeniería que generaría una alta fricción operativa (UX). Obligar a los usuarios de una
+clínica de mediana escala a mantener cuentas separadas y desloguearse constantemente para
+ejecutar tareas administrativas consecutivas (como recepcionar un lote y emitir una orden de
+compra) reduce la usabilidad y entorpece el flujo de trabajo diario.
+Para resolver este problema sin comprometer la seguridad ni el control de auditoría, la arquitectura
+descompone la relación entre Roles de Negocio y Perfiles de Acceso (RBAC):
+1. Inclusión de Funcionalidades Completas (Roles de Negocio): Las capacidades de
+compras, auditoría y control de bodega solicitadas por el modelo teórico se mantienen
+cubiertas funcionalmente mediante permisos granulares en la base de datos.
+2. Consolidación en 3 Perfiles de Acceso (Interfaz/JWT): Estos permisos se agrupan en 3
+perfiles operativos reales ajustados a la dinámica diaria de la clínica:
+a. Dentista / Asistente Clínico: Enfocado en el consumo ágil y móvil de insumos y kits
+por box.
+b. Bodeguero / Administrador: Agrupa la gestión operativa integral de stock, mermas,
+proveedores y generación de órdenes de compra.
+c. Gerencia / Auditoría: Acceso de lectura estratégica a tableros BI, métricas
+financieras y logs inmutables de auditoría.
+
+•
+
+Diagrama de Clases: Modelado del dominio de datos de la aplicación.
+
+•
+
+Diagrama de Componentes: Representación de la comunicación desacoplada entre
+Frontend SPA/Móvil, API REST, Servicios SMTP y Base de Datos PostgreSQL.
+
+•
+
+Diseño Físico de la Base de Datos (Modelo Entidad-Relación): Esquema técnico con
+claves primarias (PK), claves foráneas (FK), tipos de datos y restricciones de integridad
+transaccional.
+
+4. METODOLOGÍA DE TRABAJO, PLANIFICACIÓN Y ESTIMACIÓN
+4.1. Selección de la Metodología TI y Su Idoneidad (Rúbrica 1.1.4.10)
+Para el desarrollo del sistema de gestión de inventarios de la Clínica Dental Maró, se seleccionó el
+marco de trabajo Kanban dentro del paradigma de metodologías ágiles. Esta elección se
+fundamenta en la dinámica real del equipo de desarrollo y en la naturaleza incremental de los
+entregables del software.
+A diferencia de marcos con alta carga burocrática como Scrum (que estructura el desarrollo en
+Sprints y establece un conjunto definido de eventos y responsabilidades), Kanban se centra en la
+gestión visual del flujo de trabajo, la limitación del trabajo en curso (Work In Progress - WIP)
+y la entrega continua de valor por hitos técnicos objetivos.
+La idoneidad de Kanban para este proyecto radica en los siguientes aspectos:
+•
+
+Evolución por Fases Claras: Permite priorizar tareas concretas según el estado del
+desarrollo técnico sin rígidas reestimaciones semanales.
+
+•
+
+Flexibilidad Operativa: Facilita la asignación eficiente del tiempo de desarrollo enfocado
+en la construcción progresiva de los módulos de la aplicación (Autenticación, Lotes,
+Reportes BI, Despliegue).
+
+•
+
+Visibilidad Transparente: Mantiene el control del ciclo de vida del software mediante un
+tablero unificado de tareas (Por Hacer, En Proceso, Completado).
+
+4.2. Justificación en Relación con el Cliente y la Problemática (Rúbrica 1.1.4.11)
+En el contexto operativo de la Clínica Dental Maró, la disponibilidad limitada del cliente dificulta
+establecer ciclos frecuentes de revisión y validación. Para mitigar el riesgo de desviaciones en la
+toma de requerimientos o desalineación con la realidad del negocio, se ejecutó una Fase Inicial
+de Ideación Masiva (Lluvia de Ideas y Levantamiento Intensivo).
+Durante esta etapa se consolidaron todas las necesidades operativas de la clínica (control de
+caducidades, gestión de lotes, mermas, órdenes de compra y trazabilidad por box) en una lista
+priorizada de características funcionales. Sobre esta base definida, Kanban permite avanzar de
+manera autónoma en el desarrollo, manteniendo como referencia las necesidades del negocio
+previamente levantadas y priorizadas
+
+4.3. Cuadro Comparativo de Metodologías Alternativas (Rúbrica 1.1.4.12)
+
+Metodología
+
+Características
+Principales
+
+Ventajas
+
+Desventajas / Motivo de
+Descarte para Clínica
+Maró
+
+Kanban
+(Seleccionada)
+
+Flujo continuo
+de trabajo,
+limitación del
+WIP, gestión
+visual por
+tablero y
+enfoque en
+entregables por
+objetivos.
+
+Alta flexibilidad,
+minimiza la
+sobrecarga
+administrativa y la
+burocracia, se adapta
+a la disponibilidad real
+del desarrollador.
+
+Requiere autodisciplina en
+el equipo para evitar
+acumulación de tareas
+simultáneas en proceso.
+
+Scrum
+
+Trabajo
+estructurado en
+Sprints fijos (1-4
+semanas) con
+roles estrictos
+(Scrum Master,
+Product Owner)
+y ceremonias
+(Daily, Review,
+Retro).
+
+Waterfall
+(Cascada)
+
+Secuencial y
+rígido
+(Requerimiento > Diseño ->
+Código ->
+Pruebas ->
+Despliegue).
+
+Ritmo constante de
+revisión en equipos
+medianos/grandes
+con clientes de alta
+disponibilidad.
+
+Documentación
+cerrada y planificación
+estática desde el
+inicio.
+
+Descartada: Excesiva
+burocracia y ceremoniales
+innecesarios para un
+equipo reducido; requiere
+reuniones continuas con el
+cliente que no eran
+factibles en la clínica.
+
+Descartada: Cero
+flexibilidad frente a ajustes
+técnicos intermedios; los
+errores detectados en
+etapas tardías generan
+reestructuraciones
+costosas.
+
+4.4. Planificación Unificada por Fases y Cronograma de Trabajo
+Considerando el ciclo académico (inicio de Agosto a principios de diciembre de 2026), el proyecto
+está estructurado para alcanzar la fase de cierre e integración total durante el mes de noviembre,
+dejando el tramo final de diciembre para la presentación formal.
+
+Fase 1: Desarrollo Local y Lógica Principal del Software (Semanas 1 - 4 | Septiembre)
+
+•
+
+Estado: Completado al 100% (Módulos Base) / En proceso (Funcionalidades Avanzadas).
+
+•
+
+Módulos Completados:
+o Configuración de PostgreSQL, autenticación JWT con roles (RBAC: Admin, Bodega,
+Dentista, Asistente) y Navigation Guards.
+o CRUD de Productos y Lotes (control de cantidades, precios, fechas de vencimiento y
+cálculo de stock total via Coalesce/Sum).
+o Registro de Movimientos de Inventario (Entradas, Consumos, Mermas por Pérdida y
+Vencimiento).
+o Módulo de Órdenes de Compra Automáticas en borrador y simulación SMTP.
+
+•
+
+Módulos en Finalización:
+o Módulo BI (Métricas financieras de capital inmovilizado y balance mensual).
+o Importación/Exportación masiva con plantillas Excel/CSV.
+o Generación de comprobantes y órdenes de compra en PDF descargables.
+o Creación y descuento automático de Kits Quirúrgicos por procedimiento (ej. Kit
+Destartraje, Kit Endodoncia).
+
+Fase 2: Perfeccionamiento de Interfaz de Usuario y Experiencia (UI/UX) (Semanas 5 - 6 | Fin de Septiembre - Inicios
+de Octubre)
+
+•
+
+Pulido estético y funcional del frontend en Vue 3 y TailwindCSS.
+
+•
+
+Optimización de la vista simplificada para el perfil Dentista/Asistente para asegurar la
+rapidez en box.
+
+•
+
+Adaptabilidad responsive para dispositivos móviles y preparación para empaquetado móvil
+(Capacitor).
+
+Fase 3: Depuración, Carga de Datos y Pruebas de Software (Semanas 7 - 8 | Octubre)
+
+•
+
+Poblado masivo de la base de datos con insumos, lotes y proveedores reales simulados de
+la Clínica Maró.
+
+•
+
+Pruebas de estrés transaccional, validación de integridad ACID en movimientos simultáneos
+y corrección de bugs.
+
+Fase 4: Despliegue en Infraestructura Cloud AWS (Semanas 9 - 10 | Octubre - Principios de Noviembre)
+
+•
+
+Configuración de la instancia AWS EC2, entorno Docker Compose, Nginx como proxy
+inverso y Gunicorn.
+
+•
+
+Aprovisionamiento de base de datos PostgreSQL gestionada en AWS RDS y configuración
+de grupos de seguridad (Firewall/Puertos SSL).
+
+•
+
+Parametrización del servicio SMTP real para envío automático de alertas de bajo stock y
+vencimientos.
+
+Fase 5: Pruebas de Integración General y Evaluación de Usuario (Semanas 11 - 12 | Noviembre)
+
+•
+
+Pruebas de conectividad global y rendimiento en entorno de producción cloud.
+
+•
+
+Simulación de flujo operativo completo ejecutando los 3 roles de usuario
+(Superuser/Bodega, Dentista y Gerencia).
+
+•
+
+Validación final del sistema previa a la entrega y defensa del proyecto (Diciembre 2026).
+
+5. CIBERSEGURIDAD, ASPECTOS ÉTICOS Y PROFESIONALES
+5.1. Necesidades de Seguridad TI, Gestión de Riesgos y Marco Normativo (Rúbrica 1.1.5.13)
+La seguridad de la información en el entorno clínico de la Clínica Dental Maró es un pilar
+estratégico indispensable para la continuidad operativa y la protección de los activos de la
+institución. La vulneración de este sistema no solo expondría datos sensibles de la gestión de
+insumos, sino que podría comprometer la infraestructura completa hospedada en la nube y
+acarrear severas sanciones legales.
+Mecanismos Directos de Seguridad Implementados
+
+•
+
+Autenticación Multifactor (MFA): Para robustecer el acceso de los usuarios, el sistema
+exige un doble factor de autenticación combinando la contraseña corporativa con la
+verificación de un código temporal de un solo uso (OTP) enviado vía correo electrónico
+mediante el protocolo SMTP.
+
+•
+
+Control de Acceso Basado en Roles (RBAC Strict): Mecanismo de control de acceso y
+autorizacia nivel de API REST y rutas del Frontend (Navigation Guards). Inyecta los
+permisos directamente en los claims del token JWT, restringiendo las operaciones según el
+perfil:
+o Dentista / Asistente: Acceso exclusivo para lectura y consumo de insumos/kits en
+box.
+o Bodega / Administrador: Gestión operacional del catálogo, lotes, mermas y órdenes
+de reabastecimiento.
+o Gerencia / Auditor: Acceso a paneles BI, métricas financieras y logs inmutables de
+auditoría.
+
+•
+
+Cifrado de Datos en Tránsito y Reposo: Implementación de HTTPS sobre TLS/SSL
+mediante un proxy inverso con Nginx en la instancia AWS EC2, sumado al cifrado de la
+base de datos PostgreSQL gestionada en AWS RDS.
+
+•
+
+Trazabilidad Inmutable: Cada transacción en el historial de movimientos guarda de forma
+inalterable el ID de usuario, fecha, hora, ubicación de origen/destino y motivo, previniendo
+el fraude interno o la alteración indebida de registros.
+
+Implicancias y Análisis de Riesgo Financiero
+
+La falta de aseguramiento en la plataforma abre vulnerabilidades críticas, como la filtración de
+credenciales de AWS, el secuestro de la base de datos mediante Ransomware o el daño a la
+integridad de los datos de inventario. Para cuantificar el impacto económico de estas amenazas se
+aplican los indicadores de gestión de riesgos SLE (Single Loss Expectancy), ARO (Annualized
+Rate of Occurrence) y ALE (Annualized Loss Expectancy):
+•
+
+Escenario de Riesgo: Compromiso de la cuenta de AWS o filtración de claves API por falta
+de MFA/RBAC, resultando en la detención del servicio y corrupción de la base de datos.
+o SLE (Pérdida por Evento Único): Estimada en $4.500.000 CLP, considerando el
+costo de respuesta ante incidentes, horas clínicas perdidas por desabastecimiento
+de insumos en box y horas de desarrollo para restauración de respaldos.
+o ARO (Tasa de Ocurrencia Anual): Se estima en 0.2 (equivalente a un incidente
+probable cada 5 años con medidas defensivas básicas).
+o ALE (Pérdida Anual Esperada):
+
+ALE = SLE x ARO = $4.500.000 x 0,2 = $900.000 CLP/año
+
+Este análisis permite estimar el impacto económico potencial del riesgo y proporciona una
+justificación cuantitativa para considerar medidas como MFA, monitoreo de seguridad y
+mecanismos de recuperación
+Cumplimiento Normativo y Leyes Chilenas
+
+La arquitectura incorpora medidas técnicas orientadas a apoyar el cumplimiento de las
+obligaciones de seguridad y protección de datos aplicables:
+•
+
+Nueva Ley de Protección de Datos Personales en Chile (Ley N° 21.716, que actualiza
+la Ley N° 19.628): Obliga a implementar medidas de seguridad técnicas y organizativas
+para resguardar la privacidad, trazabilidad y confidencialidad de los datos personales y de
+los profesionales registrados en la plataforma.
+
+•
+
+Ley N° 21.459 sobre Delitos Informáticos en Chile: Protege contra el acceso ilícito, la
+interceptación de datos, el daño informático y la falsificación de información en sistemas
+computacionales. La implementación de logs de auditoría garantiza la trazabilidad para
+peritajes legales en caso de sabotaje o robo de información.
+
+•
+
+ISO/IEC 27001 (Sistema de Gestión de Seguridad de la Información - SGSI): Alineación
+con los controles de seguridad en autenticación, gestión de activos, control de acceso y
+cifrado orientados a fortalecer la confidencialidad, integridad y disponibilidad de la
+información.
+
+•
+
+ISO/IEC 27002: Aplicación de buenas prácticas para la configuración segura de servidores
+cloud, gestión de parches en AWS y segregación de redes (Security Groups / Firewalls).
+
+5.2. Impacto Ético y Profesional (Rúbrica 1.1.5.14)
+El desarrollo e implementación del software de inventario exige un compromiso ético riguroso por
+parte del equipo de ingeniería informática:
+•
+
+Responsabilidad en la Cadena de Atención Médica: Un fallo o manipulación maliciosa
+en el conteo de existencias de un anestésico o kit quirúrgico puede paralizar un
+procedimiento o comprometer la atención de un paciente en box (incluyendo el área de
+Maró Kids). Garantizar la disponibilidad y exactitud de los datos es un deber profesional
+implícito.
+
+•
+
+Transparencia y Auditoría Financiera: El sistema previene el ocultamiento de insumos
+vencidos o mermas por rotura sin justificación, promoviendo una cultura de responsabilidad
+y honestidad operacional entre el personal de bodega, enfermería y administración de la
+Clínica Maró.
+
+•
+
+Seguridad por Diseño (Security by Design): Principio ético que prioriza la protección del
+usuario y de la empresa sobre la rapidez de despliegue, estableciendo como criterio que las
+funcionalidades sean validadas respecto de los requisitos de autenticación y autorización
+antes de su incorporación a producción.
+
+6. CONCLUSIONES Y TRABAJO FUTURO
+6.1. Conclusiones y Síntesis de los Aportes
+El desarrollo del Sistema de Gestión de Inventario para la Clínica Dental Maró representa una
+solución integral diseñada para erradicar las ineficiencias operativas asociadas al control manual
+de existencias. Mediante la integración de un stack tecnológico moderno —basado en Django
+REST Framework, Vue 3, PostgreSQL, Docker y AWS— se logra centralizar la información
+operativa bajo estándares de alta disponibilidad, seguridad y rendimiento.
+Los aportes clave de la plataforma al entorno clínico y administrativo se sintetizan en:
+•
+
+Digitalización y Trazabilidad Inmutable: Eliminación de los registros en papel y planillas
+desarticuladas, garantizando un historial auditable donde cada ingreso, consumo o merma
+queda asociado a un usuario, fecha y ubicación física (bodega o boxes de atención).
+
+•
+
+Mitigación de Pérdidas Financieras: Aplicación del criterio FEFO (First Expired, First Out)
+y emisión de alertas automáticas vía SMTP para insumos críticos (anestésicos, resinas y
+materiales de profilaxis), previniendo la caducidad no detectada y optimizando las compras
+de reposición.
+
+•
+
+Control de Acceso Riguroso (RBAC): Implementación de perfiles diferenciados con
+seguridad fortalecida por doble factor de autenticación (MFA) y tokens JWT, asegurando
+que cada estamento (Dentista, Bodega, Gerencia) acceda únicamente a los módulos
+vinculados a su rol.
+
+•
+
+Eficiencia en la Atenciones Clínicas: Reducción del tiempo administrativo para asistentes
+y dentistas en box mediante la interfaz simplificada y el descuento automatizado de
+insumos y kits por procedimiento.
+
+6.2. Proyección de Evolutivos y Trabajo Futuro
+Para asegurar la escalabilidad continua del sistema tras su puesta en marcha y consolidación, se
+proyectan las siguientes etapas de evolución técnica, restringidas estrictamente a la maduración
+de los módulos planificados en la arquitectura actual:
+•
+
+Despliegue de la Aplicación Móvil Nativa (Fase Móvil): Empaquetado de la interfaz
+frontend mediante Capacitor para su distribución en dispositivos móviles Android/iOS de la
+clínica. Esto permitirá utilizar de forma nativa la cámara del smartphone para la lectura
+directa de códigos de barras y códigos QR de productos al momento del ingreso en bodega
+o despacho a boxes.
+
+•
+
+Maduración de Algoritmos para Proyecciones de Demanda (Módulo BI Avanzado):
+Una vez que el sistema recopile un histórico transaccional continuo (mínimo de 6 meses a 1
+año), se activará el motor de analítica avanzada sobre la base de datos para generar
+modelos predictivos de consumo según la estacionalidad de la clínica, optimizando de
+manera automática los niveles de stock mínimo requeridos por temporada.
+
+•
+
+Exportación y Formatos Imprimibles Formales: Ampliación del motor de reportes basado
+en OpenPyXL y generadores de PDF para la emisión automática de comprobantes de
+recepción de mercancía y plantillas de órdenes de compra con membrete e identidad visual
+corporativa de Clínica Dental Maró.
+
+7. REFERENCIAS BIBLIOGRÁFICAS
+References
+About. (n.d.). Postgresql.org. Retrieved September 6, 2026, from https://www.postgresql.org/about/
+Atlassian. (2026, February 24). ¿Qué es kanban en la gestión de proyectos? Atlassian.com.
+https://www.atlassian.com/es/agile/kanban?utm_source
+Biblioteca del Congreso Nacional. (n.d.). Biblioteca del Congreso Nacional. www.bcn.cl/leychile.
+Retrieved September 6, 2026, from https://www.bcn.cl/leychile/navegar?idNorma=1208181
+Danby, S. (2023, May 9). ISO 27001: Cómo implementar la norma de seguridad de la información en tu
+organización. Invgate.com. https://blog.invgate.com/es/iso27001?utm_term=&utm_campaign=23960429401&utm_source=adwords&utm_medium=ppc&
+hsa_acc=7515510527&hsa_cam=23960429401&hsa_grp=198092376656&hsa_ad=813384114
+433&hsa_src=g&hsa_tgt=dsa2488509428851&hsa_kw=&hsa_mt=&hsa_net=adwords&hsa_ver=3&gad_source=1&gad_camp
+aignid=23960429401&gbraid=0AAAAAp9sxy1BFAix4GdSkerrRqBn6b812&gclid=Cj0KCQjw-7UBhCpARIsAGJBptjBvPeDDI4QExhcTAVZfe3okPpCyXIVaeRvcjHfuhgiyvz7lmeH_CgaAujoEALw_
+wcB
+de Consultoría, D. (2020, November 12). ¿Qué es ITIL y para que sirve? GlobalSuite Solutions.
+https://www.globalsuitesolutions.com/es/que-es-itil-y-para-que-sirve/
+Django. (n.d.). Django Project. Retrieved September 6, 2026, from https://www.djangoproject.com/
+Getting started — Simple JWT 0.0.post50+ga7cb077ea documentation. (n.d.). Readthedocs.Io.
+Retrieved September 6, 2026, from https://django-rest-frameworksimplejwt.readthedocs.io/en/latest/getting_started.html
+GlobalSuite Solutions. (2023, October 11). ¿Qué es la norma ISO 27002 y para qué sirve? GlobalSuite
+Solutions. https://www.globalsuitesolutions.com/es/que-es-la-norma-iso-27002-y-para-quesirve/
+Instagram. (n.d.). Instagram. Retrieved September 6, 2026, from
+https://www.instagram.com/clinicadentalmaro/
+ISO 12207. (n.d.). Github.Io. Retrieved September 6, 2026, from
+https://selenerouvier.github.io/EstandarISO12207/
+
+Omojola, S. (2022, August 16). Comparing React Native vs. Vue and Capacitor. LogRocket Blog.
+https://blog.logrocket.com/comparing-react-native-vs-vue-capacitor/
+¿Qué es Docker y cómo funciona? Ventajas de los contenedores Docker. (n.d.). Redhat.com. Retrieved
+September 6, 2026, from https://www.redhat.com/es/topics/containers/what-is-docker
+¿Qué es Tailwind CSS y por qué usarlo? (n.d.). ..Ed.team. Retrieved September 6, 2026, from
+https://ed.team/blog/que-es-tailwind-css-y-por-que-usarlo
+¿Qué es Vue? (n.d.). Lenguajejs.com. Retrieved September 6, 2026, from
+https://lenguajejs.com/vuejs/introduccion/que-es-vue/
+smtplib — SMTP protocol client. (n.d.). Python documentation. Retrieved September 6, 2026, from
+https://docs.python.org/es/3/library/smtplib.html
+What is gunicorn? (2024, September 27). DEV Community. https://dev.to/doridoro/what-is-gunicorn4n26
+Wikipedia contributors. (2026, July 8). MoSCoW method. Wikipedia, The Free Encyclopedia.
+https://en.wikipedia.org/w/index.php?title=MoSCoW_method&oldid=1363138458
+(N.d.-a). Facebook.com. Retrieved September 6, 2026, from
+https://www.facebook.com/clinicadentalmaro/?locale=es_LA
+(N.d.-b). Amazon.com. Retrieved September 6, 2026, from https://aws.amazon.com/es/what-is-aws/
+(N.d.-c). Amazon.com. Retrieved September 6, 2026, from https://aws.amazon.com/es/what-is/mfa/
+
+

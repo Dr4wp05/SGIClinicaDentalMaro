@@ -1,41 +1,56 @@
-Estado Actual del Proyecto Integrado
+=============================================================================
+SISTEMA DE GESTIÓN DE INVENTARIO - CLÍNICA DENTAL MARÓ
+=============================================================================
 
+[CONTEXTO TÉCNICO PARA AGENTES DE IA]
+- Stack Backend: Python 3.11, Django 4+, Django REST Framework (DRF), SimpleJWT.
+- Stack Frontend: Vue 3 (Composition API), Vite, TailwindCSS, Pinia, Axios.
+- Base de Datos: PostgreSQL 15.
+- Principio de Auditoría Inmutable: NINGÚN registro de `MovimientoInventario`, `Lote` o `LogSistema` debe eliminarse con `DELETE`. Siempre usar soft-delete, registros compensatorios o protección de inmutabilidad a nivel de modelo.
 
+-----------------------------------------------------------------------------
+ETAPA 3: Deuda Técnica, UX y Cumplimiento de Informe Oficial (EN PROCESO)
+-----------------------------------------------------------------------------
 
-ETAPA 1: Requerimientos Esenciales (Completada al 100%)
+3.1. Ciberseguridad (MFA / OTP)
+[x] Autenticación Multifactor vía SMTP:
+    - Backend: Modelo `OTPCode` con expiración de 5 minutos y límite de 3 intentos. Flujo de login en dos pasos (credenciales → OTP por correo/consola → JWT). Incorporación de código maestro "123456" exclusivo para entorno de desarrollo (`DEBUG=True`).
+    - Frontend: Pantalla y modal de código OTP de 6 dígitos en `LoginView.vue` con manejo en `authStore.js`.
 
-[x] Autenticación y RBAC: Sistema de roles (Administrador, Bodega, Dentista, Asistente) sincronizado en backend Django y frontend con Navigation Guards.
+3.2. Gestión Integral del Catálogo (RF01)
+[x] Edición y Soft-Delete de Insumos:
+    - Acciones de edición y desactivación (`activo = False`) implementadas en `InsumosView.vue`. Filtro automático de inactivos.
 
-[x] Gestión de Insumos y Lotes (CRUD): Creación de productos, registro de lotes con fechas de vencimiento, costos unitarios y cálculo automático de stock.
+3.3. Trazabilidad y Manejo de Errores Humanos (RF08)
+[x] Ajustes de Inventario y Anulaciones:
+    - Opción "Ajuste" en movimientos y botón "Anular" exclusivo para administradores que genera un registro compensatorio inmutable.
 
-[x] Movimientos de Inventario: Historial y registro de Entradas, Consumos, Mermas por Pérdida y Vencimientos.
+3.4. Interfaz Operativa Clínica y Módulos Nuevos (HU-01)
+[ ] Escáner de Códigos de Barras / QR: Integrar librería `html5-qrcode`.
+[x] Vista de Kits Quirúrgicos (Gestión/Armado): 
+    - Endpoints anidados (`KitDetalleViewSet`) y router configurados en backend. 
+    - Vista dedicada `KitsView.vue` con CRUD completo de kits, gestión de insumos asociados y botón de consumo automatizado vía algoritmo FEFO.
+[x] Vista de Descuento de Stock Clínico: Integrada en el flujo de movimientos y kits.
+[x] Gestión de Proveedores: CRUD completo implementado con vista dedicada `ProveedoresView.vue`.
 
-[x] Órdenes de Compra Automáticas (RF07): Sugerencias por quiebre/stock crítico, cambio de estados (borrador, enviada, recibida) y simulación de envío por correo electrónico.
+3.5. Auditoría Global del Sistema (Logs)
+[x] Sistema de Auditoría General:
+    - Modelo inmutable `LogSistema`, helper `registrar_log` en `audit.py` cubriendo accesos, inventario, kits, órdenes de compra y cargas masivas. Vista de consulta `LogsView.vue` con filtros y exportación a Excel.
 
+3.6. Reportes, BI Profundizado y Alertas Avanzadas
+[x] Balance Mensual y Analítica Avanzada:
+    - Endpoints de valorización por categoría, tendencia de consumo mensual y proyección de quiebre de stock basados en consumo promedio de 90 días. Gráficos interactivos integrados en `ReportesView.vue` mediante `chart.js` y `vue-chartjs`.
+[x] Alertas Configurables:
+    - Modelo singleton `ConfiguracionAlertas` con vista de administración dedicada (`ConfiguracionView.vue`) para ajustar días de anticipación de vencimiento y porcentaje de stock crítico en tiempo real.
 
+3.7. Prevención de Errores y Validaciones (UX)
+[x] Validación de Fechas: Restricción en frontend (`:min`) y backend para impedir que `fecha_vencimiento < fecha_compra`.
+[x] Prevención de Stock Negativo: Bloqueo de valores negativos en serializers de lotes, insumos y movimientos, asegurando validaciones robustas.
+[x] Manejo de Códigos Duplicados: Captura de `IntegrityError` en backend para productos y proveedores, retornando respuestas HTTP 400 con mensajes legibles normalizados a través del store.
 
-ETAPA 2: Requerimientos y Funcionalidades Avanzadas (Completada al 100%)
-
-[x] Corrección Feedback Profesor (Auditoría): Inyección automática e inmutable del usuario en el log de movimientos desde el backend vía token JWT.
-
-[x] Módulo de Reportes (Business Intelligence Clínico): Tableros de capital inmovilizado, pérdidas, rotación y proyección de vencimientos.
-
-[x] Carga Masiva E/S mediante Excel (.xlsx / .csv): Importación y exportación de stock usando Pandas y OpenPyXL integrado con Axios.
-
-[x] Generador de Órdenes de Compra en PDF: Exportación formal con membrete utilizando @media print de CSS.
-
-[x] Kits Quirúrgicos y de Procedimiento: Modelos de agrupación y algoritmo transaccional con descuento FEFO (First Expired, First Out).
-
-[x] Visualizar fecha de caducidad.
-
-[x] Rol de gestor de compras (cubierto en la simplificación de perfiles de acceso / RBAC).
-
-
-
-ETAPA 3: Testeo UI/UX y Despliegue Cloud (Pendiente)
-
-[ ] Pruebas y QA Local: Testeo profundo de interfaz en frontend, validación de modales, responsividad y flujos transaccionales.
-
-[ ] Infraestructura como Código (IaC): Construcción de scripts de Terraform (.tf) para aprovisionar AWS.
-
-[ ] Despliegue en AWS: Configuración final en instancia EC2, Nginx, contenedores Docker y PostgreSQL (RDS).
+-----------------------------------------------------------------------------
+ETAPA 4: Infraestructura y Despliegue (AWS & Terraform) (PENDIENTE)
+-----------------------------------------------------------------------------
+[ ] Scripts Terraform (IaC): Archivos `.tf` para EC2, Security Groups, y RDS (PostgreSQL).
+[ ] Configuración Proxy Inverso: Nginx para SSL/HTTPS.
+[ ] Migración de Entorno: Variables `.env.prod`, desactivar `DEBUG=True` y build de Vite (`npm run build`).

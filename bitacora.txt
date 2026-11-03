@@ -1,0 +1,135 @@
+=============================================================================
+BITÁCORA DE SESIÓN DE DESARROLLO - INGENIERÍA INFORMATICA (INACAP)
+Proyecto: Sistema de Gestión de Inventario - Clínica Dental Maró
+Fecha: 03 de Noviembre de 2026
+=============================================================================
+
+1. Transición de Asistencia de IA:
+   - Se migró el flujo de desarrollo desde el chat estándar hacia el entorno de Aider acoplado con Git, conectado al modelo DeepSeek (V3), eliminando la limitación de contexto y la necesidad de copiar/pegar código manualmente.
+
+2. Implementaciones Realizadas en la Sesión (Etapa 3):
+   - Ciberseguridad (3.1 MFA/OTP): Creación del modelo OTPCode, división del flujo de login en backend y frontend (SimpleJWT condicional con doble factor por correo/consola).
+   - Gestión de Catálogo y Errores (3.2 & 3.3): Habilitación de edición y soft-delete de insumos, opción de "Ajustes" de inventario y anulación de movimientos mediante registros compensatorios inmutables.
+   - Auditoría Global (3.5): Creación del modelo inmutable LogSistema con bloqueo estricto de update/delete, helper registrar_log integrado de forma transversal y vista LogsView.vue con filtros y exportación Excel.
+   - Gestión de Proveedores (3.4): Creación de ProveedoresView.vue para el CRUD completo de proveedores de la clínica dental.
+   - BI Profundizado y Alertas Configurables (3.6): 
+     * Implementación del modelo singleton ConfiguracionAlertas para administrar umbrales globales de vencimiento y stock crítico.
+     * Integración de gráficos interactivos (Doughnut, Line, Bar) en ReportesView.vue usando Chart.js y Vue-Chartjs.
+     * Nuevos endpoints analíticos para valorización por categoría, tendencia de consumo a 6 meses y proyección de quiebre de stock a 90 días.
+     * Creación de la vista ConfiguracionView.vue exclusiva para administradores.
+
+3. Infraestructura y Despliegue:
+   * Sincronización y reconstrucción exitosa de los contenedores Docker (maro_django y maro_frontend) incorporando las nuevas dependencias de analítica gráfica y las migraciones de base de datos en PostgreSQL.
+=============================================================================
+
+=============================================================================                         
+BITÁCORA DE SESIÓN - SISTEMA DE GESTIÓN DE INVENTARIO CLÍNICA MARÓ                                    
+Fecha: 2026-11-03                                                                                     
+=============================================================================                         
+                                                                                                      
+-----------------------------------------------------------------------------                         
+1. CONTEXTO INICIAL                                                                                   
+-----------------------------------------------------------------------------                         
+- Se revisó `tareas.txt` para identificar el estado del proyecto.                                     
+- Etapa 3 en proceso; pendientes principales:                                                         
+  * 3.4: Escáner QR/Barras y Vista de Kits Quirúrgicos.                                               
+  * 3.7: Prevención de stock negativo y manejo de IntegrityError.                                     
+- Se acordó priorizar 3.7 (bajo riesgo) antes de 3.4 (feature nueva).                                 
+                                                                                                      
+-----------------------------------------------------------------------------                         
+2. TAREA 3.7 - PREVENCIÓN DE ERRORES Y VALIDACIONES (UX)                                              
+-----------------------------------------------------------------------------                         
+Estado: COMPLETADA                                                                                    
+                                                                                                      
+Cambios en backend/inventario/serializers.py:                                                         
+- Import de `IntegrityError` desde `django.db`.                                                       
+- `LoteSerializer`:                                                                                   
+  * `validate_cantidad_inicial`: rechaza valores negativos.                                           
+  * `validate_costo_unitario`: rechaza valores negativos.                                             
+  * `validate`: impide que `fecha_vencimiento < fecha_compra`.                                        
+- `ProductoSerializer`:                                                                               
+  * `validate_stock_minimo`: rechaza valores negativos.                                               
+- `MovimientoInventarioSerializer`:                                                                   
+  * `validate_cantidad`: exige cantidad > 0.                                                          
+                                                                                                      
+Cambios en backend/inventario/views.py:                                                               
+- Import de `IntegrityError`.                                                                         
+- `ProductoViewSet.create/update`: captura `IntegrityError` y devuelve 400                            
+  con mensaje legible ("Ya existe un insumo con ese código de barras...").                            
+- `ProveedorViewSet.create/update`: captura `IntegrityError` y devuelve 400                           
+  con mensaje legible ("Ya existe un proveedor con ese RUT.").                                        
+- `MovimientoViewSet.create`: convierte `cantidad` a int con try/except para                          
+  evitar `ValueError` si llega texto.                                                                 
+                                                                                                      
+Cambios en frontend/src/views/InsumosView.vue:                                                        
+- Validación local en `guardarLote`:                                                                  
+  * Fecha de vencimiento no puede ser anterior a la de compra.                                        
+  * Cantidad inicial debe ser > 0.                                                                    
+                                                                                                      
+Cambios en frontend/src/stores/inventoryStore.js:                                                     
+- Se agregó helper `extraerMensajeError(err, fallback)` que:                                          
+  * Prioriza `data.error` y `data.detail` (mensajes limpios del backend).                             
+  * Si no, formatea errores por campo (`{campo: ["msg"]}`).                                           
+- Se reemplazaron 6 bloques duplicados de normalización de errores por                                
+  llamadas al helper (crearProveedor, actualizarProveedor, crearProducto,                             
+  actualizarProducto, crearLote, desactivarProducto).                                                 
+                                                                                                      
+-----------------------------------------------------------------------------                         
+3. CÓDIGO MAESTRO TEMPORAL PARA MFA (SOLO DESARROLLO)                                                 
+-----------------------------------------------------------------------------                         
+Estado: COMPLETADA                                                                                    
+                                                                                                      
+Cambios en backend/inventario/views.py (VerifyOTPView.post):                                          
+- Si `settings.DEBUG` es True y el código ingresado es "123456", se emiten                            
+  tokens JWT directamente sin validar el OTP real.                                                    
+- En producción (DEBUG=False) esta rama se ignora por completo.                                       
+- Advertencia: desactivar DEBUG antes de desplegar a producción.                                      
+                                                                                                      
+-----------------------------------------------------------------------------                         
+4. TAREA 3.4 - VISTA DE KITS QUIRÚRGICOS                                                              
+-----------------------------------------------------------------------------                         
+Estado: IMPLEMENTADA (pendiente de validación en navegador)                                           
+                                                                                                      
+Backend:                                                                                              
+- backend/inventario/views.py:                                                                        
+  * Import de `KitDetalle` y `KitDetalleSerializer`.                                                  
+  * Nueva clase `KitDetalleViewSet` (ModelViewSet):                                                   
+    - `get_queryset`: filtra por `kit_id` recibido en la URL.                                         
+    - `perform_create`: asigna automáticamente el `kit` al insumo.                                    
+- backend/config/urls.py:                                                                             
+  * Import de `SimpleRouter` y `KitDetalleViewSet`.                                                   
+  * Router anidado `kit_detalle_router` registrado como `insumos`.                                    
+  * Ruta `api/kits/<int:kit_id>/` incluida ANTES del router principal                                 
+    para que Django resuelva primero la ruta anidada.                                                 
+                                                                                                      
+Frontend:                                                                                             
+- frontend/src/router/index.js:                                                                       
+  * Import de `KitsView`.                                                                             
+  * Nueva ruta `/kits` con roles ['ADMINISTRADOR', 'BODEGA'].                                         
+- frontend/src/components/Sidebar.vue:                                                                
+  * Import del ícono `Boxes` de lucide-vue-next.                                                      
+  * Nuevo enlace "Kits Quirúrgicos" apuntando a `/kits`.                                              
+- frontend/src/stores/inventoryStore.js:                                                              
+  * Nuevas acciones:                                                                                  
+    - `crearKit(payloadKit)`                                                                          
+    - `actualizarKit(id, payloadKit)`                                                                 
+    - `desactivarKit(id)` (soft-delete vía activo=false)                                              
+    - `agregarInsumoKit(idKit, payloadInsumo)`                                                        
+    - `actualizarInsumoKit(idKit, idInsumo, payloadInsumo)`                                           
+    - `eliminarInsumoKit(idKit, idInsumo)`                                                            
+  * Todas usan `extraerMensajeError` para normalizar errores.                                         
+- frontend/src/views/KitsView.vue (NUEVO):                                                            
+  * Listado de kits con badge Activo/Inactivo.                                                        
+  * Modal de creación/edición de kit (nombre, descripción, activo).                                   
+  * Modal de gestión de insumos del kit (agregar, editar, eliminar).                                  
+  * Botón "Consumir" que llama a `store.consumirKit()` (FEFO backend).                                
+  * Botón "Desactivar" con confirmación.                                                              
+                                                                                                      
+-----------------------------------------------------------------------------                         
+5. VERIFICACIÓN Y PROBLEMAS DETECTADOS                                                                
+-----------------------------------------------------------------------------                         
+- Backend reiniciado correctamente (Django 5.2.18, sin errores de sistema).                           
+- Endpoint `/api/kits/` responde 200 (lista vacía al inicio).                                         
+- Login con MFA funcionó usando el código maestro "123456".                                           
+- PROBLEMA PENDIENTE: al navegar a `/kits` no se renderiza contenido y la                             
+  consola del navegador no muestra errores. Posibles causas a investigar: 
