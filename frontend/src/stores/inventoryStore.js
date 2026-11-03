@@ -23,6 +23,23 @@ export const useInventoryStore = defineStore('inventory', {
   }),
 
   actions: {
+    // Helper: normaliza mensajes de error del backend a un string legible
+    extraerMensajeError(err, fallback = 'Ocurrió un error inesperado') {
+      const data = err?.response?.data
+      if (!data) return fallback
+      if (typeof data === 'string') return data
+      if (data.error) return data.error
+      if (data.detail) return data.detail
+      if (typeof data === 'object') {
+        const partes = Object.entries(data).map(([campo, val]) => {
+          const texto = Array.isArray(val) ? val.join(', ') : val
+          return `${campo}: ${texto}`
+        })
+        if (partes.length) return partes.join(' | ')
+      }
+      return fallback
+    },
+
     async fetchProductos() {
       this.loading = true
       try {
@@ -123,6 +140,101 @@ export const useInventoryStore = defineStore('inventory', {
         this.kits = response.data.results || response.data
       } catch (err) {
         console.error('Error al cargar kits:', err)
+      }
+    },
+
+    // ACCIÓN: Crear Kit
+    async crearKit(payloadKit) {
+      this.loading = true
+      try {
+        const response = await api.post('kits/', payloadKit)
+        await this.fetchKits()
+        return response.data
+      } catch (err) {
+        const msg = this.extraerMensajeError(err, 'Error al crear el kit')
+        console.error('Error en crearKit:', err.response?.data)
+        throw new Error(msg)
+      } finally {
+        this.loading = false
+      }
+    },
+
+    // ACCIÓN: Actualizar Kit
+    async actualizarKit(id, payloadKit) {
+      this.loading = true
+      try {
+        const response = await api.patch(`kits/${id}/`, payloadKit)
+        await this.fetchKits()
+        return response.data
+      } catch (err) {
+        const msg = this.extraerMensajeError(err, 'Error al actualizar el kit')
+        console.error('Error en actualizarKit:', err.response?.data)
+        throw new Error(msg)
+      } finally {
+        this.loading = false
+      }
+    },
+
+    // ACCIÓN: Desactivar Kit (Soft-Delete)
+    async desactivarKit(id) {
+      this.loading = true
+      try {
+        const response = await api.patch(`kits/${id}/`, { activo: false })
+        await this.fetchKits()
+        return response.data
+      } catch (err) {
+        const msg = this.extraerMensajeError(err, 'Error al desactivar el kit')
+        console.error('Error en desactivarKit:', err.response?.data)
+        throw new Error(msg)
+      } finally {
+        this.loading = false
+      }
+    },
+
+    // ACCIÓN: Agregar insumo a un Kit
+    async agregarInsumoKit(idKit, payloadInsumo) {
+      this.loading = true
+      try {
+        const response = await api.post(`kits/${idKit}/insumos/`, payloadInsumo)
+        await this.fetchKits()
+        return response.data
+      } catch (err) {
+        const msg = this.extraerMensajeError(err, 'Error al agregar el insumo al kit')
+        console.error('Error en agregarInsumoKit:', err.response?.data)
+        throw new Error(msg)
+      } finally {
+        this.loading = false
+      }
+    },
+
+    // ACCIÓN: Actualizar insumo de un Kit
+    async actualizarInsumoKit(idKit, idInsumo, payloadInsumo) {
+      this.loading = true
+      try {
+        const response = await api.patch(`kits/${idKit}/insumos/${idInsumo}/`, payloadInsumo)
+        await this.fetchKits()
+        return response.data
+      } catch (err) {
+        const msg = this.extraerMensajeError(err, 'Error al actualizar el insumo del kit')
+        console.error('Error en actualizarInsumoKit:', err.response?.data)
+        throw new Error(msg)
+      } finally {
+        this.loading = false
+      }
+    },
+
+    // ACCIÓN: Eliminar insumo de un Kit
+    async eliminarInsumoKit(idKit, idInsumo) {
+      this.loading = true
+      try {
+        await api.delete(`kits/${idKit}/insumos/${idInsumo}/`)
+        await this.fetchKits()
+      } catch (err) {
+        const msg = this.extraerMensajeError(err, 'Error al eliminar el insumo del kit')
+        console.error('Error en eliminarInsumoKit:', err.response?.data)
+        throw new Error(msg)
+      } finally {
+        this.loading = false
       }
     },
 
@@ -388,15 +500,16 @@ export const useInventoryStore = defineStore('inventory', {
     },
 
     // ACCIÓN: Consumir Kit mediante algoritmo FEFO
-    async consumirKit(idKit, motivo) {
+    async consumirKit(idKit, motivo = null) {
       try {
-        const response = await api.post(`kits/${idKit}/consumir/`, { motivo_perdida: motivo })
+        const payload = motivo ? { motivo_perdida: motivo } : {}
+        const response = await api.post(`kits/${idKit}/consumir/`, payload)
         await this.fetchMovimientos()
         await this.fetchProductos()
         await this.fetchResumenAlertas()
         return response.data
       } catch (err) {
-        const msg = err.response?.data?.error || 'Error al consumir el kit.'
+        const msg = this.extraerMensajeError(err, 'Error al consumir el kit.')
         throw new Error(msg)
       }
     }
