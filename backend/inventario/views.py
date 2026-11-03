@@ -19,7 +19,7 @@ from .models import Producto, Lote, Categoria, MovimientoInventario, Proveedor, 
 from .serializers import (
     ProductoSerializer, LoteSerializer, CategoriaSerializer,
     MovimientoInventarioSerializer, ProveedorSerializer, OrdenCompraSerializer,
-    CustomTokenObtainPairSerializer
+    CustomTokenObtainPairSerializer, KitProcedimientoSerializer
 )
 
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -402,7 +402,7 @@ class CargaMasivaViewSet(viewsets.ViewSet):
 
 class KitProcedimientoViewSet(viewsets.ModelViewSet):
     queryset = KitProcedimiento.objects.filter(activo=True)
-    # serializer_class = KitProcedimientoSerializer (Debes crear un serializer básico para esto)
+    serializer_class = KitProcedimientoSerializer
 
     @action(detail=True, methods=['post'], url_path='consumir')
     def consumir_kit(self, request, pk=None):

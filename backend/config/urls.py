@@ -14,7 +14,8 @@ from inventario.views import (
     OrdenCompraViewSet,
     AlertaViewSet,
     ReportesViewSet,
-    CargaMasivaViewSet
+    CargaMasivaViewSet,
+    KitProcedimientoViewSet # <-- Añadimos el import del nuevo ViewSet
 )
 
 router = DefaultRouter()
@@ -27,6 +28,7 @@ router.register(r'ordenes-compra', OrdenCompraViewSet, basename='ordenes-compra'
 router.register(r'alertas', AlertaViewSet, basename='alertas')
 router.register(r'reportes', ReportesViewSet, basename='reportes')
 router.register(r'carga-masiva', CargaMasivaViewSet, basename='carga-masiva')
+router.register(r'kits', KitProcedimientoViewSet, basename='kits') # <-- Registramos la ruta /api/kits/
 
 urlpatterns = [
     path('admin/', admin.site.urls),

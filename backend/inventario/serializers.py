@@ -3,7 +3,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.db.models import Sum
 from django.db.models.functions import Coalesce
 
-from .models import Producto, Lote, Categoria, MovimientoInventario, Proveedor, OrdenCompra, PerfilUsuario
+from .models import Producto, Lote, Categoria, MovimientoInventario, Proveedor, OrdenCompra, PerfilUsuario, KitProcedimiento, KitDetalle
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     @classmethod
@@ -82,3 +82,17 @@ class OrdenCompraSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrdenCompra
         fields = '__all__'
+
+class KitDetalleSerializer(serializers.ModelSerializer):
+    producto_nombre = serializers.ReadOnlyField(source='producto.nombre')
+    
+    class Meta:
+        model = KitDetalle
+        fields = ['id', 'producto', 'producto_nombre', 'cantidad_necesaria']
+
+class KitProcedimientoSerializer(serializers.ModelSerializer):
+    insumos = KitDetalleSerializer(many=True, read_only=True)
+    
+    class Meta:
+        model = KitProcedimiento
+        fields = ['id', 'nombre', 'descripcion', 'activo', 'insumos']
