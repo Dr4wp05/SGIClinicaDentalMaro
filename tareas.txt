@@ -26,7 +26,7 @@ ETAPA 3: Deuda Técnica, UX y Cumplimiento de Informe Oficial (EN PROCESO)
     - Opción "Ajuste" en movimientos y botón "Anular" exclusivo para administradores que genera un registro compensatorio inmutable.
 
 3.4. Interfaz Operativa Clínica y Módulos Nuevos (HU-01)
-[ ] Escáner de Códigos de Barras / QR: Integrar librería `html5-qrcode`.
+[x] Escáner de Códigos de Barras / QR: Componente reutilizable `BarcodeScanner.vue` con `html5-qrcode`, integrado en `InsumosView.vue` (filtro + despliegue de lotes) y `MovimientosView.vue` (autoselección de producto y primer lote disponible).
 [x] Vista de Kits Quirúrgicos (Gestión/Armado): 
     - Endpoints anidados (`KitDetalleViewSet`) y router configurados en backend. 
     - Vista dedicada `KitsView.vue` con CRUD completo de kits, gestión de insumos asociados y botón de consumo automatizado vía algoritmo FEFO.

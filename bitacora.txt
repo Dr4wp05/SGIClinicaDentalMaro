@@ -131,5 +131,88 @@ Frontend:
 - Backend reiniciado correctamente (Django 5.2.18, sin errores de sistema).                           
 - Endpoint `/api/kits/` responde 200 (lista vacía al inicio).                                         
 - Login con MFA funcionó usando el código maestro "123456".                                           
-- PROBLEMA PENDIENTE: al navegar a `/kits` no se renderiza contenido y la                             
-  consola del navegador no muestra errores. Posibles causas a investigar: 
+- PROBLEMA RESUELTO: al navegar a `/kits` no se renderizaba contenido porque el                         
+  archivo `frontend/src/views/KitsView.vue` no existía en disco (el commit que                                
+  registró la ruta y el import se hizo sin crear el archivo). Vite fallaba al                                
+  resolver el import y bloqueaba la carga del router completo.                                                
+                                                                                                      
+-----------------------------------------------------------------------------                         
+6. RESOLUCIÓN DEL BUG DE /kits Y VALIDACIÓN FINAL DE 3.4                                              
+-----------------------------------------------------------------------------                         
+Estado: COMPLETADA                                                                                    
+                                                                                                      
+Causa raíz:                                                                                           
+- `frontend/src/views/KitsView.vue` no existía. El import en `router/index.js`                         
+  rompía la carga del módulo (NS_ERROR_CORRUPTED_CONTENT + MIME vacío).                               
+                                                                                                      
+Cambios aplicados:                                                                                    
+- frontend/src/views/KitsView.vue (NUEVO):                                                            
+  * Listado con badge Activo/Inactivo, búsqueda por nombre/descripción.                               
+  * Modal de creación/edición de kit (nombre, descripción, activo).                                   
+  * Modal de gestión de insumos (agregar, editar, eliminar) usando                                    
+    `cantidad_necesaria` (campo real del serializer `KitDetalle`).                                    
+  * Botón "Consumir" (FEFO) y "Desactivar" con confirmación.                                          
+  * Lee `res.message` (no `res.mensaje`) del endpoint `consumir/`.                                    
+                                                                                                      
+- frontend/src/stores/inventoryStore.js:                                                              
+  * Nuevas acciones: `crearKit`, `actualizarKit`, `desactivarKit`,                                    
+    `agregarInsumoKit`, `actualizarInsumoKit`, `eliminarInsumoKit`.                                   
+  * `consumirKit(idKit, motivo = null)` ahora envía payload vacío si no hay motivo.                    
+  * Helper `extraerMensajeError` agregado al inicio de `actions`.                                     
+                                                                                                      
+- backend/inventario/views.py:                                                                        
+  * `KitProcedimientoViewSet.queryset` cambiado de `filter(activo=True)` a                                
+    `all().order_by('nombre')` para permitir reactivar kits inactivos.                                
+  * `KitDetalleViewSet.perform_create` captura `KitProcedimiento.DoesNotExist`                        
+    y lanza `NotFound` (404) en lugar de 500.                                                         
+  * Import de `NotFound` desde `rest_framework.exceptions`.                                           
+                                                                                                      
+Validación en navegador:                                                                              
+- Crear kit → aparece en tabla.                                                                       
+- Agregar insumos → contador se actualiza.                                                            
+- Editar kit → cambios persisten.                                                                     
+- Consumir kit → descuenta stock FEFO y muestra mensaje.                                              
+- Desactivar kit → badge "Inactivo" y se puede reactivar editándolo.                                  
+                                                                                                      
+Commits relevantes:                                                                                   
+- 79ae446 feat: registrar ruta y enlace de Kits Quirúrgicos en el menú                                
+- 8083f21 fix: permitir listar kits inactivos y validar existencia al crear insumos                   
+- 54395f3 feat: crear KitsView y completar acciones de kits en el store                               
+                                                                                                      
+-----------------------------------------------------------------------------                         
+7. ESCÁNER DE CÓDIGOS DE BARRAS / QR (CIERRE DE 3.4)                                                  
+-----------------------------------------------------------------------------                         
+Estado: COMPLETADA                                                                                    
+                                                                                                      
+Dependencia:                                                                                          
+- `html5-qrcode` instalada en el contenedor frontend.                                                 
+                                                                                                      
+Cambios aplicados:                                                                                    
+- frontend/src/components/BarcodeScanner.vue (NUEVO):                                                 
+  * Componente modal reutilizable basado en `Html5Qrcode`.                                            
+  * Usa `facingMode: 'environment'` (cámara trasera en móviles).                                      
+  * Emite `detectado` con el texto del código y `cerrar` al cancelar.                                 
+  * Manejo de errores de permisos de cámara con mensaje visible.                                      
+  * Detiene y limpia el escáner en `onBeforeUnmount` y al cerrar.                                     
+                                                                                                      
+- frontend/src/views/InsumosView.vue:                                                                 
+  * Botón "Escanear" junto a la barra de búsqueda (ícono `ScanLine`).                                 
+  * `onCodigoDetectado`: filtra por código y despliega los lotes del producto.                        
+                                                                                                      
+- frontend/src/views/MovimientosView.vue:                                                             
+  * Botón "Escanear" junto al selector de producto en el modal individual.                            
+  * `onCodigoDetectado`: autoselecciona el producto y el primer lote con stock.                       
+                                                                                                      
+Nota técnica:                                                                                         
+- El acceso a la cámara requiere contexto seguro (HTTPS o localhost).                                 
+  En desarrollo funciona en `localhost:5173`. En producción se resolverá                                
+  con Nginx + SSL en la Etapa 4.                                                                      
+                                                                                                      
+Commit relevante:                                                                                     
+- a62d505 feat: integrar escáner de códigos de barras en insumos y movimientos                        
+                                                                                                      
+-----------------------------------------------------------------------------                         
+8. PRÓXIMOS PASOS (SESIÓN SIGUIENTE)                                                                  
+-----------------------------------------------------------------------------                         
+- Etapa 4: Terraform (EC2, RDS, SG), Nginx + SSL, `.env.prod`, build de Vite.                          
+- Verificar que `DEBUG=False` en producción (desactiva el código maestro OTP).                         
