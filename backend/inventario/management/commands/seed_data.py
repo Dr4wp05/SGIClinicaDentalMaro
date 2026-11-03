@@ -237,11 +237,15 @@ class Command(BaseCommand):
                     dias_venc = random.randint(60, 730)    # vigente
 
                 dias_compra = random.randint(30, 400)
-                cant_inicial = random.choice([10, 20, 30, 50, 80, 100, 150, 200])
+                # Garantizar que la cantidad inicial cubra al menos el stock mínimo
+                cant_inicial = max(
+                    prod.stock_minimo,
+                    random.choice([10, 20, 30, 50, 80, 100, 150, 200]),
+                )
                 if random.random() < 0.15:
                     cant_actual = random.randint(0, max(1, prod.stock_minimo // 2))
                 else:
-                    cant_actual = random.randint(max(1, prod.stock_minimo), cant_inicial)
+                    cant_actual = random.randint(prod.stock_minimo, cant_inicial)
 
                 lote = Lote.objects.create(
                     numero_lote=f"LOT-{hoy.year}-{contador_lote:05d}",
