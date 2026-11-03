@@ -49,7 +49,58 @@ ETAPA 3: Deuda Técnica, UX y Cumplimiento de Informe Oficial (COMPLETADA)
 [x] Manejo de Códigos Duplicados: Captura de `IntegrityError` en backend para productos y proveedores, retornando respuestas HTTP 400 con mensajes legibles normalizados.
 
 -----------------------------------------------------------------------------
-ETAPA 4: Infraestructura y Despliegue (AWS & Terraform) (PENDIENTE)
+ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (PENDIENTE)
+-----------------------------------------------------------------------------
+
+4.1. Gestión de Cuenta de Usuario (Mi Cuenta)
+[ ] Vista "Mi Cuenta" (`CuentaView.vue`) accesible desde el menú de usuario:
+    - Edición de datos personales: nombre, apellido, email, teléfono.
+    - Cambio de contraseña (requiere contraseña actual + nueva + confirmación).
+    - Visualización de rol y última sesión.
+    - Cierre de sesión desde la propia vista.
+[ ] Endpoint backend `POST /api/auth/cambiar-password/` con validación de contraseña actual.
+[ ] Endpoint backend `PATCH /api/auth/perfil/` para actualizar datos del usuario autenticado.
+[ ] Acceso a "Mi Cuenta" desde el menú desplegable del usuario en el layout principal.
+
+4.2. Rediseño del Login y Recuperación de Cuenta
+[ ] Rediseño visual de `LoginView.vue` (estética moderna, coherente con la marca Maró).
+[ ] Enlace "¿Olvidaste tu contraseña?" en el login.
+[ ] Flujo de recuperación de cuenta en 3 pasos:
+    1. Usuario ingresa email → backend valida y envía código OTP por correo.
+    2. Usuario ingresa código OTP (reutiliza modelo `OTPCode` con expiración de 5 min).
+    3. Usuario define nueva contraseña → backend valida y actualiza.
+[ ] Endpoints backend:
+    - `POST /api/auth/recuperar/solicitar/` → genera OTP y envía email.
+    - `POST /api/auth/recuperar/verificar/` → valida OTP y devuelve token temporal de reset.
+    - `POST /api/auth/recuperar/restablecer/` → cambia contraseña con token temporal.
+[ ] Configuración SMTP con Gmail:
+    - `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=True`.
+    - Autenticación mediante **App Password** de Google (no contraseña normal).
+    - Variables sensibles (`EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`) en `.env`.
+    - Plantillas de correo HTML para OTP de login y OTP de recuperación.
+[ ] Rate limiting en endpoints de recuperación (evitar abuso / enumeración de emails).
+[ ] Respuesta genérica ("Si el correo existe, recibirás un código") para no filtrar existencia de cuentas.
+
+4.3. Auditoría Unificada (ex "Movimientos")
+[ ] Renombrar vista `MovimientosView.vue` → `AuditoriaView.vue` y actualizar ruta/menú.
+[ ] La vista de Auditoría debe centralizar TODA la actividad de la plataforma:
+    - **Movimientos lógicos de inventario**: entradas, traslados, consumos, mermas, ajustes, anulaciones.
+    - **Autenticación**: login exitoso, login fallido, logout, MFA verificado, recuperación de contraseña.
+    - **Monitoreo / navegación**: accesos a módulos (insumos, kits, proveedores, órdenes, reportes), exportaciones, cargas masivas.
+    - **Administración**: creación/edición/desactivación de usuarios, cambios de configuración de alertas.
+[ ] Filtros por categoría en la vista de Auditoría:
+    - Categorías: `INVENTARIO`, `AUTENTICACION`, `MONITOREO`, `ADMINISTRACION`, `SISTEMA`.
+    - Filtros adicionales: usuario, rango de fechas, tipo de acción, resultado (éxito/error).
+[ ] Backend: añadir campo `categoria` al modelo `LogSistema` (choices) y migración correspondiente.
+[ ] Backend: endpoint `GET /api/auditoria/` con paginación y filtros por categoría/usuario/fecha.
+[ ] Backend: helper `registrar_log(categoria, accion, usuario, detalle, resultado)` en `audit.py`.
+[ ] Registrar eventos de autenticación en `CustomTokenObtainPairView` y `VerifyOTPView`.
+[ ] Registrar accesos a módulos mediante middleware o decorador reutilizable.
+[ ] Exportación a Excel respetando los filtros activos.
+[ ] Mantener inmutabilidad: los logs no se eliminan ni editan (solo lectura).
+
+-----------------------------------------------------------------------------
+ETAPA 5: Infraestructura y Despliegue (AWS & Terraform) (PENDIENTE)
 -----------------------------------------------------------------------------
 [ ] Scripts Terraform (IaC): Archivos `.tf` para EC2, Security Groups, y RDS (PostgreSQL).
 [ ] Configuración Proxy Inverso: Nginx para SSL/HTTPS.
