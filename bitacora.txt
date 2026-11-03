@@ -215,4 +215,19 @@ Commit relevante:
 8. PRÓXIMOS PASOS (SESIÓN SIGUIENTE)                                                                  
 -----------------------------------------------------------------------------                         
 - Etapa 4: Terraform (EC2, RDS, SG), Nginx + SSL, `.env.prod`, build de Vite.                          
-- Verificar que `DEBUG=False` en producción (desactiva el código maestro OTP).                         
+- Verificar que `DEBUG=False` en producción (desactiva el código maestro OTP).              
+
+=============================================================================
+BITÁCORA DE SESIÓN - SISTEMA DE GESTIÓN DE INVENTARIO CLÍNICA MARÓ
+Fecha: 2026-11-03
+=============================================================================
+
+1. DESARROLLO DE MÓDULOS FINALES (ETAPA 3)
+- Kits Quirúrgicos (3.4): Corrección del bug de resolución de rutas en Vite y estructuración de `KitsView.vue` para el armado, gestión de insumos y consumo transaccional FEFO.
+- Escáner de Códigos de Barras / QR (3.4): Creación del componente reutilizable `BarcodeScanner.vue` utilizando la librería `html5-qrcode`, integrado en las vistas de Insumos y Movimientos para autoselección de productos y lotes mediante cámara.
+- Validaciones de UX y Prevención de Errores (3.7): Refuerzo en los serializers de Django y en los stores de Pinia para bloquear ingresos negativos, prevenir duplicados (`IntegrityError`) y asegurar consistencia en fechas de compra/vencimiento.
+
+2. INFRAESTRUCTURA LOCAL Y DESPLIEGUE
+- Actualización del Dockerfile del frontend para soportar dependencias nativas de escáner.
+- Reconstrucción limpia de los contenedores Docker (`maro_django`, `maro_frontend`, `maro_postgres`) validando la persistencia de volúmenes analíticos y de auditoría.
+=============================================================================           
