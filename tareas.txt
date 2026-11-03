@@ -91,9 +91,17 @@ ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (PENDIENTE)
 [ ] Filtros por categoría en la vista de Auditoría:
     - Categorías: `INVENTARIO`, `AUTENTICACION`, `MONITOREO`, `ADMINISTRACION`, `SISTEMA`.
     - Filtros adicionales: usuario, rango de fechas, tipo de acción, resultado (éxito/error).
-[ ] Backend: añadir campo `categoria` al modelo `LogSistema` (choices) y migración correspondiente.
-[ ] Backend: endpoint `GET /api/auditoria/` con paginación y filtros por categoría/usuario/fecha.
-[ ] Backend: helper `registrar_log(categoria, accion, usuario, detalle, resultado)` en `audit.py`.
+[ ] Backend: **CREAR DESDE CERO** el modelo `LogSistema` en `models.py` (no existe actualmente en el repo, a pesar de lo indicado en la Etapa 3). Debe incluir:
+    - `categoria` (choices: `INVENTARIO`, `AUTENTICACION`, `MONITOREO`, `ADMINISTRACION`, `SISTEMA`).
+    - `accion` (CharField), `detalle` (TextField), `resultado` (choices: `EXITO`, `ERROR`).
+    - `usuario` (FK a `User`, nullable para eventos del sistema).
+    - `ip` (GenericIPAddressField, nullable), `user_agent` (CharField, opcional).
+    - `fecha_hora` (auto_now_add).
+    - Inmutabilidad a nivel de modelo: sobrescribir `save()` para bloquear updates y `delete()` para bloquear borrados.
+    - Migración correspondiente.
+[ ] Backend: **CREAR DESDE CERO** el archivo `audit.py` con el helper `registrar_log(categoria, accion, usuario, detalle, resultado, request=None)` que extrae IP y user-agent del request.
+[ ] Backend: endpoint `GET /api/auditoria/` con paginación y filtros por categoría/usuario/fecha/texto.
+[ ] Backend: endpoint `GET /api/auditoria/exportar/` (Excel respetando filtros).
 [ ] Registrar eventos de autenticación en `CustomTokenObtainPairView` y `VerifyOTPView`.
 [ ] Registrar accesos a módulos mediante middleware o decorador reutilizable.
 [ ] Exportación a Excel respetando los filtros activos.
