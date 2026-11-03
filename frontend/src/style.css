@@ -42,12 +42,18 @@ body {
   border-radius: 4px;
 }
 
+/* ---------- Utilidades base (referenciables con @apply) ---------- */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+  min-height: 40px;
+}
+
+@utility badge {
+  @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border;
+}
+
 /* ---------- Componentes reutilizables ---------- */
 @layer components {
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
-    min-height: 40px;
-  }
   .btn-primary {
     @apply btn bg-brand-600 text-white hover:bg-brand-700 shadow-sm;
   }
@@ -92,9 +98,6 @@ body {
     @apply text-xs text-rose-600 mt-1;
   }
 
-  .badge {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border;
-  }
   .badge-success {
     @apply badge bg-emerald-50 text-emerald-700 border-emerald-200;
   }
