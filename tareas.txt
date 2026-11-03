@@ -9,12 +9,12 @@ SISTEMA DE GESTIÓN DE INVENTARIO - CLÍNICA DENTAL MARÓ
 - Principio de Auditoría Inmutable: NINGÚN registro de `MovimientoInventario`, `Lote` o `LogSistema` debe eliminarse con `DELETE`. Siempre usar soft-delete, registros compensatorios o protección de inmutabilidad a nivel de modelo.
 
 -----------------------------------------------------------------------------
-ETAPA 3: Deuda Técnica, UX y Cumplimiento de Informe Oficial (EN PROCESO)
+ETAPA 3: Deuda Técnica, UX y Cumplimiento de Informe Oficial (COMPLETADA)
 -----------------------------------------------------------------------------
 
 3.1. Ciberseguridad (MFA / OTP)
 [x] Autenticación Multifactor vía SMTP:
-    - Backend: Modelo `OTPCode` con expiración de 5 minutos y límite de 3 intentos. Flujo de login en dos pasos (credenciales → OTP por correo/consola → JWT). Incorporación de código maestro "123456" exclusivo para entorno de desarrollo (`DEBUG=True`).
+    - Backend: Modelo `OTPCode` con expiración de 5 minutos y límite de 3 intentos. Flujo de login en dos pasos (credenciales → OTP por correo/consola → JWT). Código maestro "123456" exclusivo para entorno de desarrollo (`DEBUG=True`).
     - Frontend: Pantalla y modal de código OTP de 6 dígitos en `LoginView.vue` con manejo en `authStore.js`.
 
 3.2. Gestión Integral del Catálogo (RF01)
@@ -26,10 +26,10 @@ ETAPA 3: Deuda Técnica, UX y Cumplimiento de Informe Oficial (EN PROCESO)
     - Opción "Ajuste" en movimientos y botón "Anular" exclusivo para administradores que genera un registro compensatorio inmutable.
 
 3.4. Interfaz Operativa Clínica y Módulos Nuevos (HU-01)
-[x] Escáner de Códigos de Barras / QR: Componente reutilizable `BarcodeScanner.vue` con `html5-qrcode`, integrado en `InsumosView.vue` (filtro + despliegue de lotes) y `MovimientosView.vue` (autoselección de producto y primer lote disponible).
+[x] Escáner de Códigos de Barras / QR: Componente reutilizable `BarcodeScanner.vue` con `html5-qrcode`, integrado en `InsumosView.vue` y `MovimientosView.vue`.
 [x] Vista de Kits Quirúrgicos (Gestión/Armado): 
     - Endpoints anidados (`KitDetalleViewSet`) y router configurados en backend. 
-    - Vista dedicada `KitsView.vue` con CRUD completo de kits, gestión de insumos asociados y botón de consumo automatizado vía algoritmo FEFO.
+    - Vista dedicada `KitsView.vue` con CRUD completo de kits, gestión de insumos y consumo automatizado vía algoritmo FEFO.
 [x] Vista de Descuento de Stock Clínico: Integrada en el flujo de movimientos y kits.
 [x] Gestión de Proveedores: CRUD completo implementado con vista dedicada `ProveedoresView.vue`.
 
@@ -45,8 +45,8 @@ ETAPA 3: Deuda Técnica, UX y Cumplimiento de Informe Oficial (EN PROCESO)
 
 3.7. Prevención de Errores y Validaciones (UX)
 [x] Validación de Fechas: Restricción en frontend (`:min`) y backend para impedir que `fecha_vencimiento < fecha_compra`.
-[x] Prevención de Stock Negativo: Bloqueo de valores negativos en serializers de lotes, insumos y movimientos, asegurando validaciones robustas.
-[x] Manejo de Códigos Duplicados: Captura de `IntegrityError` en backend para productos y proveedores, retornando respuestas HTTP 400 con mensajes legibles normalizados a través del store.
+[x] Prevención de Stock Negativo: Bloqueo de valores negativos en serializers de lotes, insumos y movimientos.
+[x] Manejo de Códigos Duplicados: Captura de `IntegrityError` en backend para productos y proveedores, retornando respuestas HTTP 400 con mensajes legibles normalizados.
 
 -----------------------------------------------------------------------------
 ETAPA 4: Infraestructura y Despliegue (AWS & Terraform) (PENDIENTE)
