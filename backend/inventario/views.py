@@ -2,7 +2,9 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.tokens import RefreshToken
 from django.utils import timezone
 from django.db import transaction
 from django.db.models import Sum, F, ExpressionWrapper, DecimalField
@@ -13,17 +15,124 @@ from django.conf import settings
 import pandas as pd
 from django.http import HttpResponse
 from rest_framework.parsers import MultiPartParser, FormParser
-from .models import KitProcedimiento, Lote, MovimientoInventario, PerfilUsuario
+from .models import KitProcedimiento, Lote, MovimientoInventario, PerfilUsuario, OTPCode
 
 from .models import Producto, Lote, Categoria, MovimientoInventario, Proveedor, PerfilUsuario, OrdenCompra
 from .serializers import (
     ProductoSerializer, LoteSerializer, CategoriaSerializer,
     MovimientoInventarioSerializer, ProveedorSerializer, OrdenCompraSerializer,
-    CustomTokenObtainPairSerializer, KitProcedimientoSerializer
+    CustomTokenObtainPairSerializer, KitProcedimientoSerializer, VerifyOTPSerializer
 )
 
 class CustomTokenObtainPairView(TokenObtainPairView):
+    """
+    Paso 1 del login: valida credenciales, genera OTP y lo envía por correo.
+    NO emite tokens JWT todavía.
+    """
     serializer_class = CustomTokenObtainPairSerializer
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        username = serializer.validated_data['username']
+
+        user = User.objects.get(username=username)
+        otp = OTPCode.generar_para(user)
+
+        # Envío por correo
+        try:
+            send_mail(
+                subject='[Clínica Maró] Código de verificación',
+                message=(
+                    f"Hola {user.first_name or user.username},\n\n"
+                    f"Tu código de verificación es: {otp.codigo}\n\n"
+                    f"Este código expira en {OTPCode.MINUTOS_EXPIRACION} minutos. "
+                    f"Si no solicitaste este acceso, ignora este mensaje."
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email] if user.email else [],
+                fail_silently=True,
+            )
+        except Exception as e:
+            print(f"[MFA] Error enviando OTP: {e}")
+
+        # En modo DEBUG, imprimir en consola para facilitar pruebas
+        if settings.DEBUG:
+            print(f"[MFA] OTP para {user.username}: {otp.codigo}")
+
+        return Response({
+            'otp_required': True,
+            'username': user.username,
+            'email_masked': self._mask_email(user.email),
+        }, status=status.HTTP_200_OK)
+
+    @staticmethod
+    def _mask_email(email):
+        if not email or '@' not in email:
+            return ''
+        local, domain = email.split('@', 1)
+        if len(local) <= 2:
+            masked = local[0] + '*'
+        else:
+            masked = local[0] + '*' * (len(local) - 2) + local[-1]
+        return f"{masked}@{domain}"
+
+
+class VerifyOTPView(APIView):
+    """
+    Paso 2 del login: valida el OTP y emite el par JWT.
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = VerifyOTPSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        username = serializer.validated_data['username']
+        codigo = serializer.validated_data['otp']
+
+        try:
+            user = User.objects.get(username=username)
+        except User.DoesNotExist:
+            return Response({'error': 'Usuario no encontrado.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        otp = OTPCode.objects.filter(user=user, usado=False).order_by('-creado_en').first()
+        if not otp:
+            return Response({'error': 'No hay un código vigente. Inicia sesión nuevamente.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        if otp.expira_en <= timezone.now():
+            otp.marcar_usado()
+            return Response({'error': 'El código ha expirado. Solicita uno nuevo.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        if otp.intentos >= OTPCode.MAX_INTENTOS:
+            otp.marcar_usado()
+            return Response({'error': 'Demasiados intentos fallidos. Inicia sesión nuevamente.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        if otp.codigo != codigo:
+            otp.intentos += 1
+            otp.save(update_fields=['intentos'])
+            restantes = OTPCode.MAX_INTENTOS - otp.intentos
+            return Response({'error': f'Código incorrecto. Intentos restantes: {restantes}.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        # OTP válido → emitir tokens
+        otp.marcar_usado()
+        refresh = RefreshToken.for_user(user)
+        perfil = getattr(user, 'perfil', None)
+        return Response({
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
+            'user': {
+                'id': user.id,
+                'username': user.username,
+                'email': user.email,
+                'first_name': user.first_name,
+                'last_name': user.last_name,
+                'rol': perfil.rol if perfil else 'ASISTENTE',
+            }
+        }, status=status.HTTP_200_OK)
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
