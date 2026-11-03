@@ -3,6 +3,7 @@ from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.exceptions import NotFound
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.utils import timezone
@@ -541,12 +542,15 @@ class KitDetalleViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         kit_id = self.kwargs.get('kit_id')
-        kit = KitProcedimiento.objects.get(id=kit_id)
+        try:
+            kit = KitProcedimiento.objects.get(id=kit_id)
+        except KitProcedimiento.DoesNotExist:
+            raise NotFound(f'El kit con id {kit_id} no existe.')
         serializer.save(kit=kit)
 
 
 class KitProcedimientoViewSet(viewsets.ModelViewSet):
-    queryset = KitProcedimiento.objects.filter(activo=True)
+    queryset = KitProcedimiento.objects.all().order_by('nombre')
     serializer_class = KitProcedimientoSerializer
 
     @action(detail=True, methods=['post'], url_path='consumir')
