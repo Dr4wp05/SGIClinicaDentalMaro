@@ -105,12 +105,22 @@
         <form v-if="modoRegistro === 'individual'" @submit.prevent="guardarMovimiento" class="space-y-4">
           <div>
             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Producto</label>
-            <select v-model="productoSeleccionadoId" @change="alCambiarProducto" required class="w-full text-sm border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none bg-white">
-              <option value="" disabled>Seleccione un producto...</option>
-              <option v-for="p in store.productos" :key="p.id" :value="p.id">
-                {{ p.nombre }}
-              </option>
-            </select>
+            <div class="flex gap-2">
+              <select v-model="productoSeleccionadoId" @change="alCambiarProducto" required class="flex-1 text-sm border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none bg-white">
+                <option value="" disabled>Seleccione un producto...</option>
+                <option v-for="p in store.productos" :key="p.id" :value="p.id">
+                  {{ p.nombre }}
+                </option>
+              </select>
+              <button
+                type="button"
+                @click="mostrarEscaner = true"
+                class="bg-teal-600 hover:bg-teal-700 text-white px-3 rounded-lg text-sm font-medium transition flex items-center gap-1 cursor-pointer"
+                title="Escanear código de barras"
+              >
+                <ScanLine class="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div>
@@ -188,18 +198,27 @@
 
       </div>
     </div>
+
+    <!-- MODAL ESCÁNER DE CÓDIGOS -->
+    <BarcodeScanner
+      :visible="mostrarEscaner"
+      @detectado="onCodigoDetectado"
+      @cerrar="mostrarEscaner = false"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { ArrowLeftRight } from 'lucide-vue-next'
+import { ArrowLeftRight, ScanLine } from 'lucide-vue-next'
 import { useInventoryStore } from '@/stores/inventoryStore'
+import BarcodeScanner from '@/components/BarcodeScanner.vue'
 
 const store = useInventoryStore()
 const abrirModal = ref(false)
 const guardando = ref(false)
 const errorForm = ref('')
+const mostrarEscaner = ref(false)
 
 // Estado para alternar entre "individual" y "kit"
 const modoRegistro = ref('individual')
@@ -225,6 +244,21 @@ const lotesDisponibles = computed(() => {
 
 const alCambiarProducto = () => {
   form.value.lote = ''
+}
+
+const onCodigoDetectado = (codigo) => {
+  mostrarEscaner.value = false
+  const prod = store.productos.find(p => p.codigo_barras === codigo)
+  if (!prod) {
+    alert(`No se encontró ningún insumo con el código "${codigo}".`)
+    return
+  }
+  productoSeleccionadoId.value = prod.id
+  form.value.lote = ''
+  const primerLote = (prod.lotes || []).find(l => l.cantidad_actual > 0)
+  if (primerLote) {
+    form.value.lote = primerLote.id
+  }
 }
 
 const cerrarModal = () => {

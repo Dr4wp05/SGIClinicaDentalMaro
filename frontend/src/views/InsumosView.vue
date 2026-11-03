@@ -48,6 +48,14 @@
         placeholder="Buscar por nombre, código o marca..." 
         class="flex-1 min-w-[250px] border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
+      <button
+        @click="mostrarEscaner = true"
+        class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer"
+        title="Escanear código de barras"
+      >
+        <ScanLine class="w-4 h-4" />
+        Escanear
+      </button>
       <select 
         v-model="filtroCategoria" 
         class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
@@ -305,6 +313,13 @@
       </div>
     </div>
 
+    <!-- MODAL ESCÁNER DE CÓDIGOS -->
+    <BarcodeScanner
+      :visible="mostrarEscaner"
+      @detectado="onCodigoDetectado"
+      @cerrar="mostrarEscaner = false"
+    />
+
     <!-- MODAL CARGA MASIVA DESDE EXCEL -->
     <div v-if="mostrarModalImportar" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
       <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 border border-slate-200">
@@ -336,8 +351,9 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { Download, Upload, Pencil, Trash2 } from 'lucide-vue-next'
+import { Download, Upload, Pencil, Trash2, ScanLine } from 'lucide-vue-next'
 import { useInventoryStore } from '@/stores/inventoryStore'
+import BarcodeScanner from '@/components/BarcodeScanner.vue'
 
 const store = useInventoryStore()
 
@@ -351,6 +367,7 @@ const productoIdEditar = ref(null)
 
 const modalLoteOpen = ref(false)
 const mostrarModalImportar = ref(false)
+const mostrarEscaner = ref(false)
 const cargandoImportacion = ref(false)
 const fileInput = ref(null)
 const errorForm = ref('')
@@ -511,6 +528,17 @@ const subirArchivo = async () => {
     if (fileInput.value) {
       fileInput.value.value = '' // Limpiar el input file
     }
+  }
+}
+
+const onCodigoDetectado = (codigo) => {
+  mostrarEscaner.value = false
+  filtroBusqueda.value = codigo
+  const prod = store.productos.find(p => p.codigo_barras === codigo)
+  if (prod) {
+    loteDesplegado.value = prod.id
+  } else {
+    alert(`No se encontró ningún insumo con el código "${codigo}".`)
   }
 }
 
