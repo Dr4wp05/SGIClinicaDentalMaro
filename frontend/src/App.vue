@@ -4,9 +4,14 @@
     <main class="flex-1 overflow-y-auto">
       <router-view />
     </main>
+
+    <ToastContainer />
+    <ConfirmDialog />
   </div>
 </template>
 
 <script setup>
 import Sidebar from '@/components/Sidebar.vue'
+import ToastContainer from '@/components/ui/ToastContainer.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 </script>
