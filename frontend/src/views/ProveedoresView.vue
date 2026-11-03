@@ -1,136 +1,160 @@
 <template>
-  <div class="proveedores-container p-6 bg-slate-50 min-h-screen">
+  <div class="p-6 md:p-8 bg-slate-50 min-h-screen">
     <!-- Cabecera -->
-    <div class="flex justify-between items-center mb-6">
+    <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6">
       <div>
-        <h1 class="text-2xl font-bold text-slate-800">Gestión de Proveedores</h1>
-        <p class="text-slate-500 text-sm">Administración del catálogo de proveedores de la clínica</p>
+        <h1 class="page-title">Gestión de Proveedores</h1>
+        <p class="page-subtitle">Administración del catálogo de proveedores de la clínica</p>
       </div>
-      <button
-        @click="abrirModalProveedor()"
-        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer"
-      >
-        <span>+</span> Nuevo Proveedor
+      <button @click="abrirModalProveedor()" class="btn-primary">
+        <Plus class="w-4 h-4" />
+        Nuevo Proveedor
       </button>
     </div>
 
     <!-- Barra de Búsqueda -->
-    <div class="bg-white p-4 rounded-xl shadow-sm mb-6 flex flex-wrap gap-4 items-center border border-slate-200">
-      <input
-        v-model="filtroBusqueda"
-        type="text"
-        placeholder="Buscar por RUT, nombre, contacto o email..."
-        class="flex-1 min-w-[250px] border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-      />
+    <div class="card p-4 mb-6">
+      <div class="relative">
+        <Search class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <input
+          v-model="filtroBusqueda"
+          type="text"
+          placeholder="Buscar por RUT, nombre, contacto o email..."
+          class="input pl-9"
+        />
+      </div>
     </div>
 
     <!-- Mensaje de Carga / Error -->
-    <div v-if="store.loading && !store.proveedores.length" class="text-center py-10 text-slate-500">Cargando proveedores...</div>
-    <div v-else-if="store.error" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-      {{ store.error }}
+    <div v-if="store.loading && !store.proveedores.length" class="flex items-center gap-3 text-slate-500 text-sm py-10 justify-center">
+      <Loader2 class="w-4 h-4 animate-spin" />
+      Cargando proveedores...
+    </div>
+    <div v-else-if="store.error" class="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl mb-4 text-sm">
+      <AlertCircle class="w-5 h-5 flex-shrink-0 mt-0.5" />
+      <span>{{ store.error }}</span>
     </div>
 
     <!-- Tabla de Proveedores -->
-    <div v-else class="bg-white rounded-xl shadow-sm overflow-hidden border border-slate-200">
-      <table class="w-full text-left border-collapse">
+    <div v-else class="card overflow-hidden">
+      <table class="table">
         <thead>
-          <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
-            <th class="py-3 px-4">RUT Empresa</th>
-            <th class="py-3 px-4">Nombre Fantasía</th>
-            <th class="py-3 px-4">Contacto</th>
-            <th class="py-3 px-4">Email</th>
-            <th class="py-3 px-4">Teléfono</th>
-            <th class="py-3 px-4 text-right">Acciones</th>
+          <tr>
+            <th>RUT Empresa</th>
+            <th>Nombre Fantasía</th>
+            <th>Contacto</th>
+            <th>Email</th>
+            <th>Teléfono</th>
+            <th class="text-right">Acciones</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-100 text-sm">
-          <tr v-for="prov in proveedoresFiltrados" :key="prov.id" class="hover:bg-slate-50 transition">
-            <td class="py-3 px-4 font-mono text-xs text-slate-600">{{ prov.rut_empresa }}</td>
-            <td class="py-3 px-4 font-semibold text-slate-800">{{ prov.nombre_fantasia }}</td>
-            <td class="py-3 px-4 text-slate-600">{{ prov.contacto_nombre || '—' }}</td>
-            <td class="py-3 px-4 text-slate-600">{{ prov.email || '—' }}</td>
-            <td class="py-3 px-4 text-slate-600">{{ prov.telefono || '—' }}</td>
-            <td class="py-3 px-4 text-right flex justify-end gap-2 items-center">
-              <button
-                @click="abrirModalProveedor(prov)"
-                class="bg-amber-100 hover:bg-amber-200 text-amber-700 text-xs px-2 py-1 rounded border border-amber-300 cursor-pointer"
-                title="Editar Proveedor"
-              >
-                <Pencil class="w-3 h-3" />
-              </button>
-              <button
-                @click="confirmarEliminar(prov)"
-                class="bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs px-2 py-1 rounded border border-rose-300 cursor-pointer"
-                title="Eliminar Proveedor"
-              >
-                <Trash2 class="w-3 h-3" />
-              </button>
-            </td>
-          </tr>
-          <tr v-if="!proveedoresFiltrados.length">
-            <td colspan="6" class="py-8 text-center text-slate-400 italic text-sm">
-              No se encontraron proveedores registrados.
+        <tbody>
+          <tr v-for="prov in proveedoresFiltrados" :key="prov.id">
+            <td class="font-mono text-xs text-slate-600">{{ prov.rut_empresa }}</td>
+            <td class="font-semibold text-slate-800">{{ prov.nombre_fantasia }}</td>
+            <td class="text-slate-600">{{ prov.contacto_nombre || '—' }}</td>
+            <td class="text-slate-600">{{ prov.email || '—' }}</td>
+            <td class="text-slate-600">{{ prov.telefono || '—' }}</td>
+            <td>
+              <div class="flex justify-end gap-2">
+                <button
+                  @click="abrirModalProveedor(prov)"
+                  class="btn-sm bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-md cursor-pointer inline-flex items-center"
+                  title="Editar Proveedor"
+                >
+                  <Pencil class="w-3.5 h-3.5" />
+                </button>
+                <button
+                  @click="confirmarEliminar(prov)"
+                  class="btn-sm bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-md cursor-pointer inline-flex items-center"
+                  title="Eliminar Proveedor"
+                >
+                  <Trash2 class="w-3.5 h-3.5" />
+                </button>
+              </div>
             </td>
           </tr>
         </tbody>
       </table>
+
+      <EmptyState
+        v-if="!proveedoresFiltrados.length"
+        :icono="Truck"
+        titulo="Sin proveedores registrados"
+        descripcion="Aún no hay proveedores en el sistema. Agrega el primero para empezar a gestionar tus compras."
+      >
+        <button @click="abrirModalProveedor()" class="btn-primary mt-4">
+          <Plus class="w-4 h-4" />
+          Agregar primer proveedor
+        </button>
+      </EmptyState>
     </div>
 
     <!-- MODAL NUEVO / EDITAR PROVEEDOR -->
-    <div v-if="modalProveedorOpen" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-      <div class="bg-white rounded-xl shadow-xl w-full max-w-lg p-6">
-        <h2 class="text-lg font-bold text-slate-800 mb-4">{{ editandoProveedor ? 'Editar Proveedor' : 'Crear Nuevo Proveedor' }}</h2>
-
-        <form @submit.prevent="guardarProveedor" class="space-y-4">
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">RUT Empresa *</label>
-              <input v-model="formProveedor.rut_empresa" type="text" placeholder="EJ: 76.543.210-K" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre Fantasía *</label>
-              <input v-model="formProveedor.nombre_fantasia" type="text" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
-            </div>
-          </div>
-
+    <BaseModal
+      :visible="modalProveedorOpen"
+      :titulo="editandoProveedor ? 'Editar Proveedor' : 'Nuevo Proveedor'"
+      subtitulo="Completa los datos del proveedor"
+      @cerrar="modalProveedorOpen = false"
+    >
+      <form @submit.prevent="guardarProveedor" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre de Contacto</label>
-            <input v-model="formProveedor.contacto_nombre" type="text" class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+            <label class="label">RUT Empresa *</label>
+            <input v-model="formProveedor.rut_empresa" type="text" placeholder="Ej: 76.543.210-K" required class="input" />
           </div>
+          <div>
+            <label class="label">Nombre Fantasía *</label>
+            <input v-model="formProveedor.nombre_fantasia" type="text" placeholder="Ej: Dental Supply SpA" required class="input" />
+          </div>
+        </div>
 
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
-              <input v-model="formProveedor.email" type="email" class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Teléfono</label>
-              <input v-model="formProveedor.telefono" type="text" placeholder="+56912345678" class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
-            </div>
-          </div>
+        <div>
+          <label class="label">Nombre de Contacto</label>
+          <input v-model="formProveedor.contacto_nombre" type="text" placeholder="Ej: Juan Pérez" class="input" />
+        </div>
 
-          <div v-if="errorForm" class="text-xs text-red-600 bg-red-50 border border-red-200 p-2 rounded">
-            {{ errorForm }}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="label">Email</label>
+            <input v-model="formProveedor.email" type="email" placeholder="contacto@proveedor.cl" class="input" />
           </div>
+          <div>
+            <label class="label">Teléfono</label>
+            <input v-model="formProveedor.telefono" type="text" placeholder="+56 9 1234 5678" class="input" />
+          </div>
+        </div>
 
-          <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
-            <button type="button" @click="modalProveedorOpen = false" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded cursor-pointer">Cancelar</button>
-            <button type="submit" :disabled="store.loading" class="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 cursor-pointer">
-              {{ store.loading ? 'Guardando...' : (editandoProveedor ? 'Actualizar Proveedor' : 'Guardar Proveedor') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div v-if="errorForm" class="flex items-start gap-2 text-sm text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-lg">
+          <AlertCircle class="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <span>{{ errorForm }}</span>
+        </div>
+      </form>
+
+      <template #footer>
+        <div class="flex justify-end gap-3">
+          <button type="button" @click="modalProveedorOpen = false" class="btn-secondary">Cancelar</button>
+          <button type="button" @click="guardarProveedor" :disabled="store.loading" class="btn-primary">
+            {{ store.loading ? 'Guardando...' : (editandoProveedor ? 'Actualizar Proveedor' : 'Guardar Proveedor') }}
+          </button>
+        </div>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { Pencil, Trash2 } from 'lucide-vue-next'
+import { Pencil, Trash2, Plus, Search, Loader2, AlertCircle, Truck } from 'lucide-vue-next'
 import { useInventoryStore } from '@/stores/inventoryStore'
+import { useToast } from '@/composables/useToast'
+import { useConfirm } from '@/composables/useConfirm'
+import BaseModal from '@/components/ui/BaseModal.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 
 const store = useInventoryStore()
+const toast = useToast()
+const { confirmar } = useConfirm()
 
 const filtroBusqueda = ref('')
 const modalProveedorOpen = ref(false)
@@ -192,22 +216,30 @@ const guardarProveedor = async () => {
     errorForm.value = ''
     if (editandoProveedor.value) {
       await store.actualizarProveedor(proveedorIdEditar.value, formProveedor.value)
+      toast.success('Proveedor actualizado correctamente.')
     } else {
       await store.crearProveedor(formProveedor.value)
+      toast.success('Proveedor creado correctamente.')
     }
     modalProveedorOpen.value = false
   } catch (err) {
-    errorForm.value = err.message || 'Error al guardar el proveedor'
+    errorForm.value = err.message || 'No pudimos guardar el proveedor. Revisa los datos e intenta nuevamente.'
   }
 }
 
 const confirmarEliminar = async (prov) => {
-  if (confirm(`¿Estás seguro que deseas eliminar el proveedor "${prov.nombre_fantasia}"? Esta acción no se puede deshacer.`)) {
-    try {
-      await store.eliminarProveedor(prov.id)
-    } catch (err) {
-      alert(err.message || 'Error al eliminar el proveedor.')
-    }
+  const ok = await confirmar({
+    titulo: 'Eliminar proveedor',
+    mensaje: `¿Estás seguro que deseas eliminar a "${prov.nombre_fantasia}"? Esta acción no se puede deshacer.`,
+    textoConfirmar: 'Sí, eliminar',
+    variante: 'danger',
+  })
+  if (!ok) return
+  try {
+    await store.eliminarProveedor(prov.id)
+    toast.success('Proveedor eliminado.')
+  } catch (err) {
+    toast.error(err.message || 'No pudimos eliminar el proveedor.')
   }
 }
 </script>

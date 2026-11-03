@@ -95,7 +95,9 @@
 
 <script setup>
 import { computed, onMounted } from 'vue'
+import { Loader2, Wallet, TrendingDown, TrendingUp, BarChart3, CalendarCheck } from 'lucide-vue-next'
 import { useInventoryStore } from '@/stores/inventoryStore'
+import EmptyState from '@/components/ui/EmptyState.vue'
 
 const store = useInventoryStore()
 
