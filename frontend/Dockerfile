@@ -5,8 +5,8 @@ WORKDIR /app
 # Copiar archivos de dependencias
 COPY package*.json ./
 
-# Instalar dependencias
-RUN npm install
+# Instalar dependencias (npm ci si hay lockfile, si no npm install)
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
 # Copiar el resto del código
 COPY . .
