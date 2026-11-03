@@ -95,6 +95,24 @@ class VerifyOTPView(APIView):
         except User.DoesNotExist:
             return Response({'error': 'Usuario no encontrado.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        # ⚠️ CÓDIGO MAESTRO SOLO PARA DESARROLLO (DEBUG=True).
+        # En producción (DEBUG=False) esta rama se ignora por completo.
+        if settings.DEBUG and codigo == '123456':
+            refresh = RefreshToken.for_user(user)
+            perfil = getattr(user, 'perfil', None)
+            return Response({
+                'access': str(refresh.access_token),
+                'refresh': str(refresh),
+                'user': {
+                    'id': user.id,
+                    'username': user.username,
+                    'email': user.email,
+                    'first_name': user.first_name,
+                    'last_name': user.last_name,
+                    'rol': perfil.rol if perfil else 'ASISTENTE',
+                }
+            }, status=status.HTTP_200_OK)
+
         otp = OTPCode.objects.filter(user=user, usado=False).order_by('-creado_en').first()
         if not otp:
             return Response({'error': 'No hay un código vigente. Inicia sesión nuevamente.'},
