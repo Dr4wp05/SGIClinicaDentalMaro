@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
-from rest_framework.routers import DefaultRouter
+from rest_framework.routers import DefaultRouter, SimpleRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from inventario.views import (
@@ -16,7 +16,8 @@ from inventario.views import (
     AlertaViewSet,
     ReportesViewSet,
     CargaMasivaViewSet,
-    KitProcedimientoViewSet
+    KitProcedimientoViewSet,
+    KitDetalleViewSet
 )
 
 router = DefaultRouter()
@@ -31,11 +32,16 @@ router.register(r'reportes', ReportesViewSet, basename='reportes')
 router.register(r'carga-masiva', CargaMasivaViewSet, basename='carga-masiva')
 router.register(r'kits', KitProcedimientoViewSet, basename='kits') # <-- Registramos la ruta /api/kits/
 
+# Router anidado para los insumos de un kit: /api/kits/<kit_id>/insumos/
+kit_detalle_router = SimpleRouter()
+kit_detalle_router.register(r'insumos', KitDetalleViewSet, basename='kit-insumos')
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/token/', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/verify-otp/', VerifyOTPView.as_view(), name='token_verify_otp'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/usuario-actual/', usuario_actual_view, name='usuario_actual'),
+    path('api/kits/<int:kit_id>/', include(kit_detalle_router.urls)),
     path('api/', include(router.urls)),
 ]

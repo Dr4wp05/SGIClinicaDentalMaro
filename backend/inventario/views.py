@@ -15,13 +15,14 @@ from django.conf import settings
 import pandas as pd
 from django.http import HttpResponse
 from rest_framework.parsers import MultiPartParser, FormParser
-from .models import KitProcedimiento, Lote, MovimientoInventario, PerfilUsuario, OTPCode
+from .models import KitProcedimiento, KitDetalle, Lote, MovimientoInventario, PerfilUsuario, OTPCode
 
 from .models import Producto, Lote, Categoria, MovimientoInventario, Proveedor, PerfilUsuario, OrdenCompra
 from .serializers import (
     ProductoSerializer, LoteSerializer, CategoriaSerializer,
     MovimientoInventarioSerializer, ProveedorSerializer, OrdenCompraSerializer,
-    CustomTokenObtainPairSerializer, KitProcedimientoSerializer, VerifyOTPSerializer
+    CustomTokenObtainPairSerializer, KitProcedimientoSerializer, KitDetalleSerializer,
+    VerifyOTPSerializer
 )
 
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -526,6 +527,23 @@ class CargaMasivaViewSet(viewsets.ViewSet):
             df.to_excel(writer, index=False, sheet_name='Stock Actual')
 
         return response
+
+class KitDetalleViewSet(viewsets.ModelViewSet):
+    """
+    CRUD de insumos (KitDetalle) anidado bajo un KitProcedimiento.
+    Filtra automáticamente por el kit_id recibido en la URL.
+    """
+    serializer_class = KitDetalleSerializer
+
+    def get_queryset(self):
+        kit_id = self.kwargs.get('kit_id')
+        return KitDetalle.objects.filter(kit_id=kit_id)
+
+    def perform_create(self, serializer):
+        kit_id = self.kwargs.get('kit_id')
+        kit = KitProcedimiento.objects.get(id=kit_id)
+        serializer.save(kit=kit)
+
 
 class KitProcedimientoViewSet(viewsets.ModelViewSet):
     queryset = KitProcedimiento.objects.filter(activo=True)
