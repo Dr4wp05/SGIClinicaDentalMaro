@@ -42,6 +42,15 @@
         </router-link>
 
         <router-link
+          to="/proveedores"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"
+          :class="$route.path === '/proveedores' ? 'bg-teal-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'"
+        >
+          <Truck class="w-4 h-4" />
+          Proveedores
+        </router-link>
+
+        <router-link
           to="/ordenes-compra"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"
           :class="$route.path === '/ordenes-compra' ? 'bg-teal-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'"
@@ -97,6 +106,7 @@ import {
   ArrowLeftRight, 
   ShoppingCart, 
   FileBarChart,
+  Truck,
   LogOut
 } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/authStore'

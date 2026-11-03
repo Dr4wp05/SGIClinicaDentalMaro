@@ -54,6 +54,68 @@ export const useInventoryStore = defineStore('inventory', {
       }
     },
 
+    async crearProveedor(payloadProveedor) {
+      this.loading = true
+      try {
+        const response = await api.post('proveedores/', payloadProveedor)
+        await this.fetchProveedores()
+        return response.data
+      } catch (err) {
+        let msg = 'Error al crear el proveedor'
+        if (err.response?.data) {
+          if (typeof err.response.data === 'object') {
+            msg = Object.entries(err.response.data)
+              .map(([key, val]) => `${key}: ${Array.isArray(val) ? val.join(', ') : val}`)
+              .join(' | ')
+          } else {
+            msg = err.response.data
+          }
+        }
+        console.error('Error en crearProveedor:', err.response?.data)
+        throw new Error(msg)
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async actualizarProveedor(id, payloadProveedor) {
+      this.loading = true
+      try {
+        const response = await api.patch(`proveedores/${id}/`, payloadProveedor)
+        await this.fetchProveedores()
+        return response.data
+      } catch (err) {
+        let msg = 'Error al actualizar el proveedor'
+        if (err.response?.data) {
+          if (typeof err.response.data === 'object') {
+            msg = Object.entries(err.response.data)
+              .map(([key, val]) => `${key}: ${Array.isArray(val) ? val.join(', ') : val}`)
+              .join(' | ')
+          } else {
+            msg = err.response.data
+          }
+        }
+        console.error('Error en actualizarProveedor:', err.response?.data)
+        throw new Error(msg)
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async eliminarProveedor(id) {
+      this.loading = true
+      try {
+        await api.delete(`proveedores/${id}/`)
+        await this.fetchProveedores()
+      } catch (err) {
+        const msg = err.response?.data?.error || 'Error al eliminar el proveedor. Puede tener productos u órdenes asociadas.'
+        console.error('Error en eliminarProveedor:', err.response?.data)
+        throw new Error(msg)
+      } finally {
+        this.loading = false
+      }
+    },
+
     // NUEVA ACCIÓN: Obtener lista de Kits
     async fetchKits() {
       try {
