@@ -1,7 +1,12 @@
 <template>
-  <div class="flex min-h-screen bg-slate-50">
-    <Sidebar v-if="$route.path !== '/login'" />
-    <main class="flex-1 overflow-y-auto bg-slate-50">
+  <div class="flex h-screen overflow-hidden bg-slate-50">
+    <!-- El ancho del sidebar se define en el layout, no dentro del componente -->
+    <div v-if="$route.path !== '/login'" class="w-64 shrink-0">
+      <Sidebar />
+    </div>
+
+    <!-- Único contenedor con scroll vertical de toda la aplicación -->
+    <main class="flex-1 min-w-0 overflow-y-auto bg-slate-50">
       <router-view />
     </main>
 

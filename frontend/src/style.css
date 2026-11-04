@@ -9,20 +9,21 @@
   /* Paleta corporativa Clínica Dental Maró
      - brand: azul clínico brillante (acentos, botones primarios)
      - ink:   azul oscuro profundo (sidebar, contenedores principales) */
-  --color-brand-50:  #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-300: #93c5fd;
-  --color-brand-400: #60a5fa;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
-  --color-brand-800: #1e40af;
-  --color-brand-900: #1e3a8a;
+  --color-brand-50:  #f0f9ff;
+  --color-brand-100: #e0f2fe;
+  --color-brand-200: #bae6fd;
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #38bdf8;
+  --color-brand-500: #0ea5e9;
+  --color-brand-600: #0284c7;
+  --color-brand-700: #0369a1;
+  --color-brand-800: #075985;
+  --color-brand-900: #0c4a6e;
 
-  --color-ink-800: #0f1e3d;
-  --color-ink-900: #0b132b;
-  --color-ink-950: #060b1a;
+  /* Navy corporativo del logotipo (equivalente a slate-800/900/950) */
+  --color-ink-800: #1e293b;
+  --color-ink-900: #0f172a;
+  --color-ink-950: #020617;
 
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -44,7 +45,7 @@ body {
 }
 
 *:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #0284c7;
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -62,7 +63,7 @@ body {
 /* ---------- Componentes reutilizables ---------- */
 @layer components {
   .btn-primary {
-    @apply btn bg-gradient-to-b from-brand-500 to-brand-600 text-white hover:from-brand-600 hover:to-brand-700 shadow-sm hover:shadow-md;
+    @apply btn bg-gradient-to-b from-sky-500 to-sky-600 text-white hover:from-sky-600 hover:to-sky-700 shadow-sm shadow-sky-500/20 hover:shadow-md;
   }
   .btn-secondary {
     @apply btn bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 shadow-sm;
@@ -78,14 +79,28 @@ body {
     min-height: 32px;
   }
 
+  /* .card = contenedor estructural (sin padding).
+     Los +200 usos actuales de .card-header / .card-body siguen intactos. */
   .card {
-    @apply bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow;
+    @apply bg-white rounded-2xl border border-slate-200/90 shadow-sm transition-shadow;
   }
   .card-header {
     @apply px-6 py-4 border-b border-slate-100;
   }
   .card-body {
     @apply p-6;
+  }
+
+  /* .panel = estándar visual SaaS clínico: tarjeta autocontenida.
+     Úsalo en nuevas vistas y refactors progresivos. */
+  .panel {
+    @apply bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6;
+  }
+  .panel-title {
+    @apply text-sm font-semibold text-slate-900 tracking-tight;
+  }
+  .panel-subtitle {
+    @apply text-xs text-slate-500 mt-1;
   }
 
   .input {
