@@ -17,11 +17,11 @@
         v-for="item in navItems"
         :key="item.to"
         :to="item.to"
-        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"
+        class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200"
         :class="
           $route.path === item.to
             ? 'bg-sky-600 text-white shadow-sm shadow-sky-900/40'
-            : 'text-slate-400 hover:bg-slate-900 hover:text-slate-100'
+            : 'text-slate-400 hover:bg-slate-900/80 hover:text-slate-100'
         "
       >
         <component :is="item.icon" class="w-4 h-4 shrink-0" />
