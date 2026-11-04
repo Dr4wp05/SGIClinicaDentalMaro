@@ -8,7 +8,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.utils import timezone
 from django.db import transaction
-from django.db.models import Sum, F, ExpressionWrapper, DecimalField
+from django.db.models import Sum, F, ExpressionWrapper, DecimalField, Q
 from django.db.models.functions import Coalesce
 from django.contrib.auth.models import User
 from django.core.mail import send_mail
@@ -18,13 +18,14 @@ from django.http import HttpResponse
 from rest_framework.parsers import MultiPartParser, FormParser
 from .models import KitProcedimiento, KitDetalle, Lote, MovimientoInventario, PerfilUsuario, OTPCode
 
-from .models import Producto, Lote, Categoria, MovimientoInventario, Proveedor, PerfilUsuario, OrdenCompra
+from .models import Producto, Lote, Categoria, MovimientoInventario, Proveedor, PerfilUsuario, OrdenCompra, RegistroAuditoria
 from .services.dolar import obtener_dolar_clp
 from .serializers import (
     ProductoSerializer, LoteSerializer, CategoriaSerializer,
     MovimientoInventarioSerializer, ProveedorSerializer, OrdenCompraSerializer,
     CustomTokenObtainPairSerializer, KitProcedimientoSerializer, KitDetalleSerializer,
-    VerifyOTPSerializer, AlertaVencimientoSerializer, AlertaStockCriticoSerializer
+    VerifyOTPSerializer, AlertaVencimientoSerializer, AlertaStockCriticoSerializer,
+    RegistroAuditoriaSerializer
 )
 
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -632,6 +633,70 @@ class CargaMasivaViewSet(viewsets.ViewSet):
             df.to_excel(writer, index=False, sheet_name='Stock Actual')
 
         return response
+
+class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Bitácora de auditoría del sistema. Solo lectura.
+    Soporta filtros: search, categoria, resultado, desde, hasta.
+    """
+    serializer_class = RegistroAuditoriaSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        qs = RegistroAuditoria.objects.select_related('usuario', 'usuario__perfil')
+
+        search = self.request.query_params.get('search')
+        if search:
+            qs = qs.filter(
+                Q(accion__icontains=search)
+                | Q(detalle__icontains=search)
+                | Q(usuario__username__icontains=search)
+                | Q(usuario__first_name__icontains=search)
+                | Q(usuario__last_name__icontains=search)
+                | Q(ip__icontains=search)
+            )
+
+        categoria = self.request.query_params.get('categoria')
+        if categoria:
+            qs = qs.filter(categoria=categoria)
+
+        resultado = self.request.query_params.get('resultado')
+        if resultado:
+            qs = qs.filter(resultado=resultado)
+
+        desde = self.request.query_params.get('desde')
+        if desde:
+            qs = qs.filter(fecha_hora__date__gte=desde)
+
+        hasta = self.request.query_params.get('hasta')
+        if hasta:
+            qs = qs.filter(fecha_hora__date__lte=hasta)
+
+        return qs
+
+    @action(detail=False, methods=['get'], url_path='exportar')
+    def exportar(self, request):
+        qs = self.get_queryset()
+        data = [{
+            'Fecha y Hora': r.fecha_hora.strftime('%d/%m/%Y %H:%M:%S'),
+            'Categoría': r.get_categoria_display(),
+            'Acción': r.accion,
+            'Usuario': (r.usuario.get_full_name() or r.usuario.username) if r.usuario else 'Sistema',
+            'Rol': getattr(getattr(r.usuario, 'perfil', None), 'rol', 'N/A') if r.usuario else 'N/A',
+            'Detalle': r.detalle or '',
+            'Resultado': r.get_resultado_display(),
+            'IP': r.ip or '',
+        } for r in qs]
+
+        df = pd.DataFrame(data)
+        response = HttpResponse(
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        )
+        response['Content-Disposition'] = 'attachment; filename="auditoria_clinica_maro.xlsx"'
+        with pd.ExcelWriter(response, engine='openpyxl') as writer:
+            df.to_excel(writer, index=False, sheet_name='Auditoría')
+        return response
+
 
 class KitDetalleViewSet(viewsets.ModelViewSet):
     """

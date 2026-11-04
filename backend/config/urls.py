@@ -18,7 +18,8 @@ from inventario.views import (
     BIViewSet,
     CargaMasivaViewSet,
     KitProcedimientoViewSet,
-    KitDetalleViewSet
+    KitDetalleViewSet,
+    AuditoriaViewSet
 )
 
 router = DefaultRouter()
@@ -33,6 +34,7 @@ router.register(r'reportes', ReportesViewSet, basename='reportes')
 router.register(r'bi', BIViewSet, basename='bi')
 router.register(r'carga-masiva', CargaMasivaViewSet, basename='carga-masiva')
 router.register(r'kits', KitProcedimientoViewSet, basename='kits') # <-- Registramos la ruta /api/kits/
+router.register(r'auditoria', AuditoriaViewSet, basename='auditoria')
 
 # Router anidado para los insumos de un kit: /api/kits/<kit_id>/insumos/
 kit_detalle_router = SimpleRouter()

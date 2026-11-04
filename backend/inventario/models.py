@@ -133,6 +133,42 @@ class KitDetalle(models.Model):
         return f"{self.cantidad_necesaria}x {self.producto.nombre} en {self.kit.nombre}"
 
 
+class RegistroAuditoria(models.Model):
+    """
+    Bitácora unificada de eventos del sistema (login, inventario, admin, etc.).
+    """
+    CATEGORIAS = [
+        ('INVENTARIO', 'Inventario'),
+        ('AUTENTICACION', 'Autenticación'),
+        ('MONITOREO', 'Monitoreo'),
+        ('ADMINISTRACION', 'Administración'),
+        ('SISTEMA', 'Sistema'),
+    ]
+    RESULTADOS = [
+        ('EXITO', 'Éxito'),
+        ('ERROR', 'Error'),
+    ]
+
+    fecha_hora = models.DateTimeField(auto_now_add=True, db_index=True)
+    categoria = models.CharField(max_length=20, choices=CATEGORIAS, default='SISTEMA', db_index=True)
+    accion = models.CharField(max_length=150)
+    usuario = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='registros_auditoria'
+    )
+    detalle = models.TextField(blank=True, null=True)
+    resultado = models.CharField(max_length=10, choices=RESULTADOS, default='EXITO', db_index=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-fecha_hora']
+        verbose_name = 'Registro de auditoría'
+        verbose_name_plural = 'Registros de auditoría'
+
+    def __str__(self):
+        return f"[{self.categoria}] {self.accion} - {self.resultado}"
+
+
 class OTPCode(models.Model):
     """
     Código OTP de un solo uso para autenticación multifactor (MFA).

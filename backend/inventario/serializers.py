@@ -5,7 +5,8 @@ from django.db.models.functions import Coalesce
 
 from .models import (
     Producto, Lote, Categoria, MovimientoInventario, Proveedor,
-    OrdenCompra, PerfilUsuario, KitProcedimiento, KitDetalle, OTPCode
+    OrdenCompra, PerfilUsuario, KitProcedimiento, KitDetalle, OTPCode,
+    RegistroAuditoria
 )
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -145,3 +146,25 @@ class KitProcedimientoSerializer(serializers.ModelSerializer):
     class Meta:
         model = KitProcedimiento
         fields = ['id', 'nombre', 'descripcion', 'activo', 'insumos']
+
+
+class RegistroAuditoriaSerializer(serializers.ModelSerializer):
+    usuario_nombre = serializers.SerializerMethodField()
+    usuario_rol = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RegistroAuditoria
+        fields = [
+            'id', 'fecha_hora', 'categoria', 'accion',
+            'usuario', 'usuario_nombre', 'usuario_rol',
+            'detalle', 'resultado', 'ip',
+        ]
+
+    def get_usuario_nombre(self, obj):
+        if not obj.usuario:
+            return 'Sistema'
+        return obj.usuario.get_full_name() or obj.usuario.username
+
+    def get_usuario_rol(self, obj):
+        perfil = getattr(obj.usuario, 'perfil', None) if obj.usuario else None
+        return perfil.rol if perfil else 'N/A'

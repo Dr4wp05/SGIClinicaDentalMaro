@@ -221,7 +221,9 @@ const fetchLogs = async (nuevaPagina = pagina.value) => {
     const { data } = await api.get('auditoria/', { params: construirParams() })
     logs.value = data.results || data
     totalRegistros.value = data.count ?? logs.value.length
-    totalPaginas.value = data.count ? Math.ceil(data.count / 50) : 1
+    // El backend usa PAGE_SIZE=50 por defecto (DRF). Si cambia, ajustar aquí.
+    const pageSize = 50
+    totalPaginas.value = data.count ? Math.ceil(data.count / pageSize) : 1
   } catch (err) {
     console.error('Error al cargar auditoría:', err)
     toast.error('No se pudo cargar la auditoría.')
