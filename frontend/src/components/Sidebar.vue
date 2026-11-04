@@ -69,12 +69,12 @@
         </router-link>
 
         <router-link
-          to="/reportes"
+          to="/bi"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"
-          :class="$route.path === '/reportes' ? 'bg-teal-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'"
+          :class="$route.path === '/bi' ? 'bg-teal-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'"
         >
           <FileBarChart class="w-4 h-4" />
-          Reportes
+          BI
         </router-link>
       </nav>
     </div>

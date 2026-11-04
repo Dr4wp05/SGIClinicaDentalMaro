@@ -68,10 +68,14 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['ADMINISTRADOR', 'BODEGA'] }
     },
     {
-      path: '/reportes',
-      name: 'reportes',
+      path: '/bi',
+      name: 'bi',
       component: ReportesView,
       meta: { requiresAuth: true, roles: ['ADMINISTRADOR', 'BODEGA'] }
+    },
+    {
+      path: '/reportes',
+      redirect: '/bi'
     }
   ]
 })

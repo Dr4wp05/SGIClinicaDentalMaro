@@ -22,6 +22,15 @@ export const useInventoryStore = defineStore('inventory', {
     reporteFinanciero: { capital_inmovilizado: 0, perdida_mermas: 0, total_lotes_activos: 0 },
     reporteRotacion: [],
     alertasVencimientos: [],
+    // BI
+    dolar: { valor: 0, fecha: null, fuente: null, cacheado: false },
+    evolucionBI: {
+      etiquetas: [],
+      consumos: { cantidades: [], valores: [] },
+      mermas: { cantidades: [], valores: [] },
+      entradas: { cantidades: [], valores: [] },
+      inventario_por_categoria: [],
+    },
     loading: false,
     error: null
   }),
@@ -461,6 +470,24 @@ export const useInventoryStore = defineStore('inventory', {
         console.error(err)
       } finally {
         this.loading = false
+      }
+    },
+
+    async fetchDolar() {
+      try {
+        const response = await api.get('bi/dolar/')
+        this.dolar = response.data
+      } catch (err) {
+        console.error('Error al cargar cotización del dólar:', err)
+      }
+    },
+
+    async fetchEvolucionBI() {
+      try {
+        const response = await api.get('bi/evolucion/')
+        this.evolucionBI = response.data
+      } catch (err) {
+        console.error('Error al cargar evolución BI:', err)
       }
     },
 

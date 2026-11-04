@@ -19,6 +19,7 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from .models import KitProcedimiento, KitDetalle, Lote, MovimientoInventario, PerfilUsuario, OTPCode
 
 from .models import Producto, Lote, Categoria, MovimientoInventario, Proveedor, PerfilUsuario, OrdenCompra
+from .services.dolar import obtener_dolar_clp
 from .serializers import (
     ProductoSerializer, LoteSerializer, CategoriaSerializer,
     MovimientoInventarioSerializer, ProveedorSerializer, OrdenCompraSerializer,
@@ -473,6 +474,86 @@ class ReportesViewSet(viewsets.ViewSet):
         ranking = sorted(ranking, key=lambda x: x['total_consumido'], reverse=True)[:5]
 
         return Response(ranking)
+
+class BIViewSet(viewsets.ViewSet):
+    """
+    Endpoints de Business Intelligence: cotización del dólar y evolución
+    temporal del inventario (consumos, mermas, entradas) en cantidad y dinero.
+    """
+    permission_classes = [IsAuthenticated]
+
+    @action(detail=False, methods=['get'], url_path='dolar')
+    def dolar(self, request):
+        return Response(obtener_dolar_clp())
+
+    @action(detail=False, methods=['get'], url_path='evolucion')
+    def evolucion(self, request):
+        """
+        Devuelve series mensuales de los últimos 6 meses:
+          - consumos: cantidad y valor $
+          - mermas: cantidad y valor $
+          - entradas: cantidad y valor $
+          - inventario_por_categoria: valor actual por categoría
+        """
+        hoy = timezone.now().date()
+        # Primer día del mes hace 5 meses (para cubrir 6 meses incluyendo el actual)
+        inicio = (hoy.replace(day=1) - timezone.timedelta(days=1))
+        for _ in range(5):
+            inicio = (inicio.replace(day=1) - timezone.timedelta(days=1))
+        inicio = inicio.replace(day=1)
+
+        # Etiquetas de meses (YYYY-MM)
+        etiquetas = []
+        cursor = inicio
+        while cursor <= hoy:
+            etiquetas.append(cursor.strftime('%Y-%m'))
+            # avanzar al primer día del siguiente mes
+            if cursor.month == 12:
+                cursor = cursor.replace(year=cursor.year + 1, month=1, day=1)
+            else:
+                cursor = cursor.replace(month=cursor.month + 1, day=1)
+
+        def _serie_por_tipo(tipos):
+            movs = MovimientoInventario.objects.filter(
+                tipo_movimiento__in=tipos,
+                fecha_hora__date__gte=inicio,
+            ).select_related('lote')
+            cantidades = {m: 0 for m in etiquetas}
+            valores = {m: 0.0 for m in etiquetas}
+            for mov in movs:
+                clave = mov.fecha_hora.strftime('%Y-%m')
+                if clave not in cantidades:
+                    continue
+                cantidades[clave] += mov.cantidad
+                valores[clave] += mov.cantidad * float(mov.lote.costo_unitario or 0)
+            return {
+                'cantidades': [cantidades[m] for m in etiquetas],
+                'valores': [round(valores[m], 2) for m in etiquetas],
+            }
+
+        consumos = _serie_por_tipo(['CONSUMO'])
+        mermas = _serie_por_tipo(['MERMA_PERDIDA', 'MERMA_VENCIMIENTO'])
+        entradas = _serie_por_tipo(['ENTRADA', 'AJUSTE'])
+
+        # Valor actual del inventario por categoría
+        por_categoria = {}
+        for lote in Lote.objects.filter(cantidad_actual__gt=0).select_related('producto', 'producto__categoria'):
+            cat = lote.producto.categoria.nombre if lote.producto.categoria else 'Sin categoría'
+            por_categoria[cat] = por_categoria.get(cat, 0.0) + lote.cantidad_actual * float(lote.costo_unitario or 0)
+
+        inventario_por_categoria = [
+            {'categoria': k, 'valor': round(v, 2)}
+            for k, v in sorted(por_categoria.items(), key=lambda x: x[1], reverse=True)
+        ]
+
+        return Response({
+            'etiquetas': etiquetas,
+            'consumos': consumos,
+            'mermas': mermas,
+            'entradas': entradas,
+            'inventario_por_categoria': inventario_por_categoria,
+        })
+
 
 class CargaMasivaViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticated]

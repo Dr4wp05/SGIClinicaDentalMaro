@@ -2,7 +2,7 @@
   <div class="p-6 md:p-8 space-y-8 bg-slate-50 min-h-screen w-full">
     <!-- Encabezado -->
     <div>
-      <h1 class="page-title">Resumen de Inventario</h1>
+      <h1 class="page-title">Panel de Control</h1>
       <p class="page-subtitle">Estado del stock en tiempo real · Clínica Dental Maró</p>
     </div>
 
@@ -157,11 +157,49 @@
             </li>
           </ul>
           <div class="px-5 py-3 border-t border-slate-100 bg-slate-50">
-            <router-link to="/reportes" class="text-xs font-semibold text-brand-600 hover:text-brand-700">
-              Ver reporte de vencimientos →
+            <router-link to="/bi" class="text-xs font-semibold text-brand-600 hover:text-brand-700">
+              Ver panel BI →
             </router-link>
           </div>
         </div>
+      </div>
+
+      <!-- Top 5 Mayor Rotación -->
+      <div class="card p-0 overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <div class="p-2 bg-brand-50 rounded-lg text-brand-600">
+              <TrendingUp class="w-4 h-4" />
+            </div>
+            <div>
+              <h2 class="text-sm font-semibold text-slate-800">Top 5 Mayor Rotación</h2>
+              <p class="text-xs text-slate-500">Insumos más consumidos en procedimientos</p>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="store.reporteRotacion.length === 0">
+          <EmptyState
+            titulo="Sin datos de rotación"
+            descripcion="Aún no hay consumos registrados para calcular la rotación."
+            :icono="BarChart3"
+          />
+        </div>
+        <ul v-else class="divide-y divide-slate-100">
+          <li
+            v-for="(item, index) in store.reporteRotacion"
+            :key="index"
+            class="px-5 py-3 flex items-center justify-between hover:bg-slate-50 transition-colors"
+          >
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center">
+                {{ index + 1 }}
+              </span>
+              <span class="font-medium text-slate-800 text-sm">{{ item.producto }}</span>
+            </div>
+            <span class="text-sm font-semibold text-slate-600">{{ item.total_consumido }} unidades</span>
+          </li>
+        </ul>
       </div>
 
       <!-- Lotes ya vencidos con stock -->
@@ -230,12 +268,12 @@
             <p class="text-xs text-slate-500 mt-0.5">Armado y consumo</p>
           </router-link>
 
-          <router-link to="/reportes" class="card p-5 hover:border-brand-300 hover:shadow-md transition-all group">
+          <router-link to="/bi" class="card p-5 hover:border-brand-300 hover:shadow-md transition-all group">
             <div class="p-2.5 bg-violet-50 rounded-lg text-violet-600 w-fit mb-3 group-hover:bg-violet-100 transition-colors">
               <FileBarChart class="w-5 h-5" />
             </div>
-            <p class="font-semibold text-slate-800 text-sm">Reportes</p>
-            <p class="text-xs text-slate-500 mt-0.5">Métricas y BI</p>
+            <p class="font-semibold text-slate-800 text-sm">Panel BI</p>
+            <p class="text-xs text-slate-500 mt-0.5">Métricas y finanzas</p>
           </router-link>
         </div>
       </div>
@@ -247,7 +285,7 @@
 import { ref, onMounted } from 'vue'
 import {
   Package, Clock, AlertCircle, Loader2, ArrowLeftRight, Boxes,
-  FileBarChart, CheckCircle2, AlertTriangle
+  FileBarChart, CheckCircle2, AlertTriangle, TrendingUp, BarChart3
 } from 'lucide-vue-next'
 import { useInventoryStore } from '@/stores/inventoryStore'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -280,6 +318,7 @@ const fetchTotalProductos = async () => {
 
 onMounted(() => {
   store.cargarDashboard()
+  store.fetchReportesBI()
   fetchTotalProductos()
 })
 </script>

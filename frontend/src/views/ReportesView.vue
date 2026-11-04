@@ -1,8 +1,8 @@
 <template>
   <div class="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
     <div>
-      <h1 class="page-title">Reportes de Inventario</h1>
-      <p class="page-subtitle">Métricas financieras, pérdidas por merma y rotación de productos</p>
+      <h1 class="page-title">Panel BI · Inteligencia de Negocio</h1>
+      <p class="page-subtitle">Métricas financieras, evolución del inventario y cotización del dólar</p>
     </div>
 
     <!-- Carga inicial -->
@@ -12,8 +12,8 @@
     </div>
 
     <template v-else>
-      <!-- KPIs Financieros -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <!-- KPIs Financieros + Dólar -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         <div class="card p-6 space-y-2">
           <div class="flex items-center justify-between">
             <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Capital Inmovilizado</p>
@@ -46,80 +46,69 @@
           <p class="text-3xl font-bold text-emerald-600">{{ calcularEficiencia }}%</p>
           <p class="text-xs text-slate-400">Relación de capital activo vs pérdidas acumuladas</p>
         </div>
+
+        <div class="card p-6 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Dólar Observado</p>
+            <div class="p-2 bg-sky-50 rounded-lg text-sky-600">
+              <DollarSign class="w-4 h-4" />
+            </div>
+          </div>
+          <p class="text-3xl font-bold text-slate-900">${{ formatoMoneda(store.dolar.valor) }}</p>
+          <p class="text-xs text-slate-400">
+            <span v-if="store.dolar.fecha">Actualizado: {{ formatoFecha(store.dolar.fecha) }}</span>
+            <span v-else>Cargando cotización...</span>
+          </p>
+          <p class="text-xs text-slate-500 pt-1 border-t border-slate-100">
+            Capital ≈ <span class="font-semibold text-slate-700">US$ {{ formatoMoneda(equivalenteUSD) }}</span>
+          </p>
+        </div>
       </div>
 
-      <!-- Tableros Secundarios -->
+      <!-- Gráficos BI -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        <!-- Top Rotación de Insumos -->
-        <div class="card overflow-hidden flex flex-col h-full">
-          <div class="card-header">
-            <h2 class="font-bold text-slate-800 text-base">Top 5 Mayor Rotación (Consumo)</h2>
-          </div>
-
-          <EmptyState
-            v-if="store.reporteRotacion.length === 0"
-            :icono="BarChart3"
-            titulo="Sin datos de rotación"
-            descripcion="Aún no hay consumos registrados para calcular la rotación de insumos."
-          />
-
-          <div v-else class="divide-y divide-slate-100 flex-grow">
-            <div v-for="(item, index) in store.reporteRotacion" :key="index" class="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-              <div class="flex items-center gap-3">
-                <span class="w-7 h-7 rounded-full bg-brand-100 text-brand-700 font-bold text-xs flex items-center justify-center">
-                  {{ index + 1 }}
-                </span>
-                <span class="font-medium text-slate-800 text-sm">{{ item.producto }}</span>
-              </div>
-              <span class="text-sm font-semibold text-slate-600">{{ item.total_consumido }} unidades</span>
-            </div>
+        <div class="card p-6">
+          <h2 class="font-bold text-slate-800 text-base mb-4">Evolución de Consumos y Mermas (6 meses)</h2>
+          <div class="h-64">
+            <Line v-if="chartConsumosData" :data="chartConsumosData" :options="chartOptions" />
           </div>
         </div>
 
-        <!-- Proyección de Vencimientos -->
-        <div class="card overflow-hidden flex flex-col h-full">
-          <div class="card-header flex justify-between items-center">
-            <h2 class="font-bold text-slate-800 text-base">Próximos a Vencer (30 días)</h2>
-            <span class="badge-warning">
-              {{ store.alertasVencimientos.length }} Lotes
-            </span>
-          </div>
-
-          <EmptyState
-            v-if="store.alertasVencimientos.length === 0"
-            :icono="CalendarCheck"
-            titulo="Todo en orden"
-            descripcion="No hay insumos próximos a vencer en los siguientes 30 días."
-          />
-
-          <div v-else class="divide-y divide-slate-100 flex-grow max-h-80 overflow-y-auto">
-            <div v-for="lote in store.alertasVencimientos" :key="lote.id" class="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-              <div class="flex items-center gap-3">
-                <div class="w-2 h-2 rounded-full bg-amber-500"></div>
-                <div>
-                  <p class="font-medium text-slate-800 text-sm">{{ lote.producto_nombre }}</p>
-                  <p class="text-xs text-slate-500 font-mono">Lote: {{ lote.numero_lote }}</p>
-                </div>
-              </div>
-              <div class="text-right">
-                <p class="text-sm font-semibold text-slate-700">{{ lote.cantidad_actual }} un.</p>
-                <p class="text-xs text-amber-600 font-medium">Vence: {{ formatoFecha(lote.fecha_vencimiento) }}</p>
-              </div>
-            </div>
+        <div class="card p-6">
+          <h2 class="font-bold text-slate-800 text-base mb-4">Valor del Inventario por Categoría</h2>
+          <div class="h-64">
+            <Doughnut v-if="chartCategoriasData" :data="chartCategoriasData" :options="chartDoughnutOptions" />
           </div>
         </div>
-
       </div>
+
+      <div class="card p-6">
+        <h2 class="font-bold text-slate-800 text-base mb-4">Entradas vs Consumos vs Mermas (valor $)</h2>
+        <div class="h-72">
+          <Bar v-if="chartFlujoData" :data="chartFlujoData" :options="chartOptions" />
+        </div>
+      </div>
+
     </template>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted } from 'vue'
-import { Loader2, Wallet, TrendingDown, TrendingUp, BarChart3, CalendarCheck } from 'lucide-vue-next'
+import { Loader2, Wallet, TrendingDown, TrendingUp, DollarSign } from 'lucide-vue-next'
+import { Line, Bar, Doughnut } from 'vue-chartjs'
+import {
+  Chart as ChartJS, Title, Tooltip, Legend,
+  LineElement, BarElement, ArcElement, PointElement,
+  CategoryScale, LinearScale,
+} from 'chart.js'
 import { useInventoryStore } from '@/stores/inventoryStore'
-import EmptyState from '@/components/ui/EmptyState.vue'
+
+ChartJS.register(
+  Title, Tooltip, Legend,
+  LineElement, BarElement, ArcElement, PointElement,
+  CategoryScale, LinearScale,
+)
 
 const store = useInventoryStore()
 
@@ -142,7 +131,83 @@ const calcularEficiencia = computed(() => {
   return Math.max(0, ratio).toFixed(1)
 })
 
+const equivalenteUSD = computed(() => {
+  const cap = store.reporteFinanciero.capital_inmovilizado || 0
+  const usd = store.dolar.valor || 0
+  if (!usd) return 0
+  return Math.round(cap / usd)
+})
+
+const chartOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { position: 'bottom' } },
+  scales: { y: { beginAtZero: true } },
+}
+
+const chartDoughnutOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { position: 'right' } },
+}
+
+const chartConsumosData = computed(() => {
+  const ev = store.evolucionBI
+  if (!ev.etiquetas?.length) return null
+  return {
+    labels: ev.etiquetas,
+    datasets: [
+      {
+        label: 'Consumos ($)',
+        data: ev.consumos.valores,
+        borderColor: '#0ea5e9',
+        backgroundColor: 'rgba(14,165,233,0.15)',
+        tension: 0.3,
+        fill: true,
+      },
+      {
+        label: 'Mermas ($)',
+        data: ev.mermas.valores,
+        borderColor: '#f43f5e',
+        backgroundColor: 'rgba(244,63,94,0.15)',
+        tension: 0.3,
+        fill: true,
+      },
+    ],
+  }
+})
+
+const chartCategoriasData = computed(() => {
+  const cats = store.evolucionBI.inventario_por_categoria || []
+  if (!cats.length) return null
+  return {
+    labels: cats.map(c => c.categoria),
+    datasets: [{
+      data: cats.map(c => c.valor),
+      backgroundColor: [
+        '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6',
+        '#ef4444', '#14b8a6', '#f97316', '#6366f1',
+      ],
+    }],
+  }
+})
+
+const chartFlujoData = computed(() => {
+  const ev = store.evolucionBI
+  if (!ev.etiquetas?.length) return null
+  return {
+    labels: ev.etiquetas,
+    datasets: [
+      { label: 'Entradas ($)', data: ev.entradas.valores, backgroundColor: '#10b981' },
+      { label: 'Consumos ($)', data: ev.consumos.valores, backgroundColor: '#0ea5e9' },
+      { label: 'Mermas ($)', data: ev.mermas.valores, backgroundColor: '#f43f5e' },
+    ],
+  }
+})
+
 onMounted(() => {
   store.fetchReportesBI()
+  store.fetchDolar()
+  store.fetchEvolucionBI()
 })
 </script>

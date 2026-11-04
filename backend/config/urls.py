@@ -15,6 +15,7 @@ from inventario.views import (
     OrdenCompraViewSet,
     AlertaViewSet,
     ReportesViewSet,
+    BIViewSet,
     CargaMasivaViewSet,
     KitProcedimientoViewSet,
     KitDetalleViewSet
@@ -29,6 +30,7 @@ router.register(r'movimientos', MovimientoViewSet, basename='movimientos')
 router.register(r'ordenes-compra', OrdenCompraViewSet, basename='ordenes-compra')
 router.register(r'alertas', AlertaViewSet, basename='alertas')
 router.register(r'reportes', ReportesViewSet, basename='reportes')
+router.register(r'bi', BIViewSet, basename='bi')
 router.register(r'carga-masiva', CargaMasivaViewSet, basename='carga-masiva')
 router.register(r'kits', KitProcedimientoViewSet, basename='kits') # <-- Registramos la ruta /api/kits/
 
