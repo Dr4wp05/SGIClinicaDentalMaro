@@ -98,14 +98,14 @@ import { computed, onMounted } from 'vue'
 import { Loader2, Wallet, TrendingDown, TrendingUp, DollarSign } from 'lucide-vue-next'
 import { Line, Bar, Doughnut } from 'vue-chartjs'
 import {
-  Chart as ChartJS, Title, Tooltip, Legend,
+  Chart as ChartJS, Title, Tooltip, Legend, Filler,
   LineElement, BarElement, ArcElement, PointElement,
   CategoryScale, LinearScale,
 } from 'chart.js'
 import { useInventoryStore } from '@/stores/inventoryStore'
 
 ChartJS.register(
-  Title, Tooltip, Legend,
+  Title, Tooltip, Legend, Filler,
   LineElement, BarElement, ArcElement, PointElement,
   CategoryScale, LinearScale,
 )
