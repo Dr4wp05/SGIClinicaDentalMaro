@@ -2,8 +2,8 @@
   <div class="p-6 md:p-8 space-y-8 bg-slate-50 min-h-screen w-full">
     <!-- Encabezado -->
     <div>
-      <h1 class="page-title">Panel de Control</h1>
-      <p class="page-subtitle">Estado del stock en tiempo real · Clínica Dental Maró</p>
+      <h1 class="text-xl font-bold text-slate-900 tracking-tight">Panel de Control</h1>
+      <p class="text-sm text-slate-500 mt-1">Estado del stock en tiempo real · Clínica Dental Maró</p>
     </div>
 
     <!-- Indicador de carga -->
@@ -32,7 +32,7 @@
           </div>
         </div>
 
-        <div class="card p-6 flex items-center justify-between border-amber-200">
+        <div class="card p-6 flex items-center justify-between">
           <div>
             <span class="text-xs font-semibold text-amber-600 uppercase tracking-wider">Próximos a Vencer</span>
             <p class="text-3xl font-extrabold text-amber-600 mt-1">{{ store.resumenAlertas.por_vencer }}</p>
@@ -43,7 +43,7 @@
           </div>
         </div>
 
-        <div class="card p-6 flex items-center justify-between border-rose-200">
+        <div class="card p-6 flex items-center justify-between">
           <div>
             <span class="text-xs font-semibold text-rose-600 uppercase tracking-wider">Stock Crítico</span>
             <p class="text-3xl font-extrabold text-rose-600 mt-1">{{ store.resumenAlertas.stock_critico }}</p>

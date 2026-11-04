@@ -1,8 +1,13 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-slate-100 p-4">
-    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200">
+  <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-slate-100 to-brand-50 p-4">
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200/80">
       <div class="text-center mb-6">
-        <h1 class="text-2xl font-bold text-slate-800">Clínica Dental MARÓ</h1>
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-brand-50 text-brand-600 mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Clínica Dental MARÓ</h1>
         <p class="text-xs text-slate-500 mt-1">Sistema de Gestión de Inventario y Abastecimiento</p>
       </div>
 
@@ -37,7 +42,7 @@
         <button 
           type="submit" 
           :disabled="authStore.loading"
-          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg text-sm transition shadow-sm disabled:opacity-50"
+          class="w-full bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white font-medium py-2.5 rounded-lg text-sm transition-all shadow-sm hover:shadow-md disabled:opacity-50"
         >
           {{ authStore.loading ? 'Iniciando sesión...' : 'Ingresar al Sistema' }}
         </button>
@@ -85,7 +90,7 @@
         <button 
           type="submit" 
           :disabled="authStore.loading || otpCode.length !== 6"
-          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg text-sm transition shadow-sm disabled:opacity-50"
+          class="w-full bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white font-medium py-2.5 rounded-lg text-sm transition-all shadow-sm hover:shadow-md disabled:opacity-50"
         >
           {{ authStore.loading ? 'Verificando...' : 'Verificar código' }}
         </button>

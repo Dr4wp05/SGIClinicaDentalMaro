@@ -3,8 +3,8 @@
     <!-- Cabecera -->
     <div class="flex justify-between items-center mb-6">
       <div>
-        <h1 class="text-2xl font-bold text-slate-800">Gestión de Insumos y Lotes</h1>
-        <p class="text-slate-500 text-sm">Administración del catálogo de productos y recepciones de stock</p>
+        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Gestión de Insumos y Lotes</h1>
+        <p class="text-sm text-slate-500 mt-1">Administración del catálogo de productos y recepciones de stock</p>
       </div>
       <div class="flex gap-3 items-center">
         <!-- Acciones Carga Masiva y Exportación -->
@@ -27,13 +27,13 @@
         <!-- Acciones Manuales -->
         <button 
           @click="abrirModalLote()" 
-          class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer"
+          class="bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer"
         >
           <span>+</span> Ingresar Lote
         </button>
         <button 
           @click="abrirModalProducto()" 
-          class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer"
+          class="bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer"
         >
           <span>+</span> Nuevo Insumo
         </button>
@@ -74,10 +74,10 @@
     </div>
 
     <!-- Tabla de Insumos -->
-    <div v-else class="bg-white rounded-xl shadow-sm overflow-hidden border border-slate-200">
+    <div v-else class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200/80">
       <table class="w-full text-left border-collapse">
         <thead>
-          <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+          <tr class="bg-slate-50 text-slate-500 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
             <th class="py-3 px-4">Código</th>
             <th class="py-3 px-4">Insumo</th>
             <th class="py-3 px-4">Categoría</th>
@@ -90,7 +90,7 @@
         </thead>
         <tbody class="divide-y divide-slate-100 text-sm">
           <template v-for="prod in productosFiltrados" :key="prod.id">
-            <tr class="hover:bg-slate-50 transition">
+            <tr class="hover:bg-slate-50/50 transition-colors">
               <td class="py-3 px-4 font-mono text-xs text-slate-500">{{ prod.codigo_barras }}</td>
               <td class="py-3 px-4 font-semibold text-slate-800">
                 {{ prod.nombre }}

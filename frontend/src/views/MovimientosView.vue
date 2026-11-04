@@ -3,12 +3,12 @@
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold text-slate-800">Movimientos de Inventario</h1>
-        <p class="text-slate-500 text-sm">Historial de entradas, salidas y mermas - Clínica Dental Maró</p>
+        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Movimientos de Inventario</h1>
+        <p class="text-sm text-slate-500 mt-1">Historial de entradas, salidas y mermas - Clínica Dental Maró</p>
       </div>
       <button 
         @click="abrirModal = true"
-        class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-medium text-sm transition-colors shadow-sm cursor-pointer"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white rounded-lg font-medium text-sm transition-all shadow-sm hover:shadow-md cursor-pointer"
       >
         <ArrowLeftRight class="w-4 h-4" />
         Registrar Movimiento
@@ -21,10 +21,10 @@
     </div>
 
     <!-- Tabla Histórica -->
-    <div v-else class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+    <div v-else class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm text-slate-600">
-          <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold uppercase text-xs">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase text-xs tracking-wider">
             <tr>
               <th class="px-6 py-4">Fecha y Hora</th>
               <th class="px-6 py-4">Tipo</th>
@@ -36,7 +36,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            <tr v-for="m in store.movimientos" :key="m.id" class="hover:bg-slate-50 transition-colors">
+            <tr v-for="m in store.movimientos" :key="m.id" class="hover:bg-slate-50/50 transition-colors">
               <td class="px-6 py-4 text-xs font-mono text-slate-500">
                 {{ formatearFecha(m.fecha_hora) }}
               </td>

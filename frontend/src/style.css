@@ -6,16 +6,23 @@
    ============================================================ */
 
 @theme {
-  --color-brand-50:  #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-200: #99f6e4;
-  --color-brand-300: #5eead4;
-  --color-brand-400: #2dd4bf;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
+  /* Paleta corporativa Clínica Dental Maró
+     - brand: azul clínico brillante (acentos, botones primarios)
+     - ink:   azul oscuro profundo (sidebar, contenedores principales) */
+  --color-brand-50:  #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+
+  --color-ink-800: #0f1e3d;
+  --color-ink-900: #0b132b;
+  --color-ink-950: #060b1a;
 
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -37,14 +44,14 @@ body {
 }
 
 *:focus-visible {
-  outline: 2px solid #0d9488;
+  outline: 2px solid #2563eb;
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 /* ---------- Utilidades base (referenciables con @apply) ---------- */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
   min-height: 40px;
 }
 
@@ -55,13 +62,13 @@ body {
 /* ---------- Componentes reutilizables ---------- */
 @layer components {
   .btn-primary {
-    @apply btn bg-brand-600 text-white hover:bg-brand-700 shadow-sm;
+    @apply btn bg-gradient-to-b from-brand-500 to-brand-600 text-white hover:from-brand-600 hover:to-brand-700 shadow-sm hover:shadow-md;
   }
   .btn-secondary {
     @apply btn bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 shadow-sm;
   }
   .btn-danger {
-    @apply btn bg-rose-600 text-white hover:bg-rose-700 shadow-sm;
+    @apply btn bg-gradient-to-b from-rose-500 to-rose-600 text-white hover:from-rose-600 hover:to-rose-700 shadow-sm hover:shadow-md;
   }
   .btn-ghost {
     @apply btn text-slate-600 hover:bg-slate-100;
@@ -72,7 +79,7 @@ body {
   }
 
   .card {
-    @apply bg-white rounded-xl border border-slate-200 shadow-sm;
+    @apply bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow;
   }
   .card-header {
     @apply px-6 py-4 border-b border-slate-100;
@@ -118,20 +125,20 @@ body {
     @apply w-full text-left border-collapse text-sm;
   }
   .table thead tr {
-    @apply bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200;
+    @apply bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200;
   }
   .table thead th {
     @apply py-3 px-4 font-semibold;
   }
   .table tbody tr {
-    @apply border-b border-slate-100 hover:bg-slate-50/70 transition-colors;
+    @apply border-b border-slate-100 hover:bg-slate-50/50 transition-colors;
   }
   .table tbody td {
     @apply py-3 px-4 text-slate-700;
   }
 
   .page-title {
-    @apply text-2xl font-bold text-slate-900 tracking-tight;
+    @apply text-xl font-bold text-slate-900 tracking-tight;
   }
   .page-subtitle {
     @apply text-sm text-slate-500 mt-1;

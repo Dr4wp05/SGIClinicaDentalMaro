@@ -1,8 +1,8 @@
 <template>
   <div class="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
     <div>
-      <h1 class="page-title">Panel BI · Inteligencia de Negocio</h1>
-      <p class="page-subtitle">Métricas financieras, evolución del inventario y cotización del dólar</p>
+      <h1 class="text-xl font-bold text-slate-900 tracking-tight">Panel BI · Inteligencia de Negocio</h1>
+      <p class="text-sm text-slate-500 mt-1">Métricas financieras, evolución del inventario y cotización del dólar</p>
     </div>
 
     <!-- Carga inicial -->

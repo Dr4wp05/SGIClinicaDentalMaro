@@ -3,12 +3,12 @@
     <!-- Cabecera -->
     <div class="flex justify-between items-center mb-6">
       <div>
-        <h1 class="text-2xl font-bold text-slate-800">Kits Quirúrgicos</h1>
-        <p class="text-slate-500 text-sm">Armado y consumo automatizado de kits por procedimiento (FEFO)</p>
+        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Kits Quirúrgicos</h1>
+        <p class="text-sm text-slate-500 mt-1">Armado y consumo automatizado de kits por procedimiento (FEFO)</p>
       </div>
       <button
         @click="abrirModalKit()"
-        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer"
+        class="bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer"
       >
         <span>+</span> Nuevo Kit
       </button>
@@ -31,10 +31,10 @@
     </div>
 
     <!-- Tabla de Kits -->
-    <div v-else class="bg-white rounded-xl shadow-sm overflow-hidden border border-slate-200">
+    <div v-else class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200/80">
       <table class="w-full text-left border-collapse">
         <thead>
-          <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+          <tr class="bg-slate-50 text-slate-500 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
             <th class="py-3 px-4">Nombre</th>
             <th class="py-3 px-4">Descripción</th>
             <th class="py-3 px-4">Insumos</th>
@@ -43,7 +43,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 text-sm">
-          <tr v-for="kit in kitsFiltrados" :key="kit.id" class="hover:bg-slate-50 transition">
+          <tr v-for="kit in kitsFiltrados" :key="kit.id" class="hover:bg-slate-50/50 transition-colors">
             <td class="py-3 px-4 font-semibold text-slate-800">{{ kit.nombre }}</td>
             <td class="py-3 px-4 text-slate-600">{{ kit.descripcion || '—' }}</td>
             <td class="py-3 px-4 text-slate-600">

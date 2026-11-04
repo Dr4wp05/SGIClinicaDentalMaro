@@ -1,12 +1,12 @@
 <template>
   <div class="p-8 space-y-6 bg-slate-50 min-h-screen w-full max-w-4xl">
     <div>
-      <h1 class="text-2xl font-bold text-slate-800">Mi Cuenta</h1>
-      <p class="text-slate-500 text-sm">Administra tus datos personales y credenciales de acceso</p>
+      <h1 class="text-xl font-bold text-slate-900 tracking-tight">Mi Cuenta</h1>
+      <p class="text-sm text-slate-500 mt-1">Administra tus datos personales y credenciales de acceso</p>
     </div>
 
     <!-- Datos personales -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow p-6 space-y-4">
       <h2 class="text-lg font-semibold text-slate-800 border-b border-slate-100 pb-2">Datos Personales</h2>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -48,7 +48,7 @@
     </div>
 
     <!-- Cambio de contraseña -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow p-6 space-y-4">
       <h2 class="text-lg font-semibold text-slate-800 border-b border-slate-100 pb-2">Cambiar Contraseña</h2>
 
       <div class="space-y-3 max-w-md">
@@ -80,7 +80,7 @@
     </div>
 
     <!-- Cerrar sesión -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 flex items-center justify-between">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow p-6 flex items-center justify-between">
       <div>
         <h2 class="text-sm font-semibold text-slate-800">Cerrar sesión</h2>
         <p class="text-xs text-slate-500">Finaliza tu sesión en este dispositivo.</p>

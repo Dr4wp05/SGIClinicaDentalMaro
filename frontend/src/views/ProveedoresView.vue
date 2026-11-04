@@ -3,8 +3,8 @@
     <!-- Cabecera -->
     <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6">
       <div>
-        <h1 class="page-title">Gestión de Proveedores</h1>
-        <p class="page-subtitle">Administración del catálogo de proveedores de la clínica</p>
+        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Gestión de Proveedores</h1>
+        <p class="text-sm text-slate-500 mt-1">Administración del catálogo de proveedores de la clínica</p>
       </div>
       <button @click="abrirModalProveedor()" class="btn-primary">
         <Plus class="w-4 h-4" />
