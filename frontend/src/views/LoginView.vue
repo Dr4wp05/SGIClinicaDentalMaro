@@ -14,24 +14,24 @@
       <!-- PASO 1: Credenciales -->
       <form v-if="!authStore.otpRequired" @submit.prevent="handleLogin" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre de Usuario</label>
+          <label class="label">Nombre de Usuario</label>
           <input 
             v-model="username" 
             type="text" 
             required 
             placeholder="Ej: admin_maro"
-            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="input"
           />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
+          <label class="label">Contraseña</label>
           <input 
             v-model="password" 
             type="password" 
             required 
             placeholder="••••••••"
-            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="input"
           />
         </div>
 
@@ -42,7 +42,7 @@
         <button 
           type="submit" 
           :disabled="authStore.loading"
-          class="w-full bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white font-medium py-2.5 rounded-lg text-sm transition-all shadow-sm hover:shadow-md disabled:opacity-50"
+          class="btn-primary w-full"
         >
           {{ authStore.loading ? 'Iniciando sesión...' : 'Ingresar al Sistema' }}
         </button>
@@ -70,7 +70,7 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Código OTP</label>
+          <label class="label">Código OTP</label>
           <input 
             v-model="otpCode" 
             type="text" 
@@ -79,7 +79,7 @@
             pattern="[0-9]{6}"
             required 
             placeholder="000000"
-            class="w-full border border-slate-300 rounded-lg px-3 py-3 text-center text-2xl font-mono tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-blue-500"
+            class="input py-3 text-center text-2xl font-mono tracking-[0.5em]"
           />
         </div>
 
@@ -90,7 +90,7 @@
         <button 
           type="submit" 
           :disabled="authStore.loading || otpCode.length !== 6"
-          class="w-full bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white font-medium py-2.5 rounded-lg text-sm transition-all shadow-sm hover:shadow-md disabled:opacity-50"
+          class="btn-primary w-full"
         >
           {{ authStore.loading ? 'Verificando...' : 'Verificar código' }}
         </button>

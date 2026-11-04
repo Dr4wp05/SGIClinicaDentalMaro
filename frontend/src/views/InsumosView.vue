@@ -10,7 +10,7 @@
         <!-- Acciones Carga Masiva y Exportación -->
         <button 
           @click="descargarExcel" 
-          class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 border border-slate-300 shadow-sm cursor-pointer"
+          class="btn-secondary"
         >
           <Download class="w-4 h-4" />
           Exportar Excel
@@ -18,7 +18,7 @@
 
         <button 
           @click="mostrarModalImportar = true" 
-          class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 border border-slate-300 shadow-sm cursor-pointer"
+          class="btn-secondary"
         >
           <Upload class="w-4 h-4" />
           Importar Excel
@@ -27,13 +27,13 @@
         <!-- Acciones Manuales -->
         <button 
           @click="abrirModalLote()" 
-          class="bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer"
+          class="btn-success"
         >
           <span>+</span> Ingresar Lote
         </button>
         <button 
           @click="abrirModalProducto()" 
-          class="bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer"
+          class="btn-primary"
         >
           <span>+</span> Nuevo Insumo
         </button>
@@ -41,12 +41,12 @@
     </div>
 
     <!-- Barra de Búsqueda y Filtros -->
-    <div class="bg-white p-4 rounded-xl shadow-sm mb-6 flex flex-wrap gap-4 items-center border border-slate-200">
+    <div class="card p-4 mb-6 flex flex-wrap gap-3 items-center">
       <input 
         v-model="filtroBusqueda" 
         type="text" 
         placeholder="Buscar por nombre, código o marca..." 
-        class="flex-1 min-w-[250px] border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        class="input flex-1 min-w-[250px]"
       />
       <button
         @click="mostrarEscaner = true"
@@ -58,7 +58,7 @@
       </button>
       <select 
         v-model="filtroCategoria" 
-        class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+        class="input w-auto min-w-[200px]"
       >
         <option value="">Todas las Categorías</option>
         <option v-for="cat in store.categorias" :key="cat.id" :value="cat.id">
@@ -74,7 +74,7 @@
     </div>
 
     <!-- Tabla de Insumos -->
-    <div v-else class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200/80">
+    <div v-else class="card overflow-hidden">
       <table class="w-full text-left border-collapse">
         <thead>
           <tr class="bg-slate-50 text-slate-500 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
@@ -90,7 +90,7 @@
         </thead>
         <tbody class="divide-y divide-slate-100 text-sm">
           <template v-for="prod in productosFiltrados" :key="prod.id">
-            <tr class="hover:bg-slate-50/50 transition-colors">
+            <tr class="hover:bg-slate-50/60 transition-colors">
               <td class="py-3 px-4 font-mono text-xs text-slate-500">{{ prod.codigo_barras }}</td>
               <td class="py-3 px-4 font-semibold text-slate-800">
                 {{ prod.nombre }}

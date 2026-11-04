@@ -52,7 +52,7 @@ body {
 
 /* ---------- Utilidades base (referenciables con @apply) ---------- */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed;
   min-height: 40px;
 }
 
@@ -71,6 +71,9 @@ body {
   .btn-danger {
     @apply btn bg-gradient-to-b from-rose-500 to-rose-600 text-white hover:from-rose-600 hover:to-rose-700 shadow-sm hover:shadow-md;
   }
+  .btn-success {
+    @apply btn bg-gradient-to-b from-emerald-500 to-emerald-600 text-white hover:from-emerald-600 hover:to-emerald-700 shadow-sm shadow-emerald-500/20 hover:shadow-md;
+  }
   .btn-ghost {
     @apply btn text-slate-600 hover:bg-slate-100;
   }
@@ -82,7 +85,10 @@ body {
   /* .card = contenedor estructural (sin padding).
      Los +200 usos actuales de .card-header / .card-body siguen intactos. */
   .card {
-    @apply bg-white rounded-2xl border border-slate-200/90 shadow-sm transition-shadow;
+    @apply bg-white rounded-2xl border border-slate-200/90 shadow-sm transition-all duration-200;
+  }
+  .card:hover {
+    @apply shadow-md;
   }
   .card-header {
     @apply px-6 py-4 border-b border-slate-100;
@@ -103,8 +109,14 @@ body {
     @apply text-xs text-slate-500 mt-1;
   }
 
+  /* .icon-box = contenedor estándar para iconos dentro de tarjetas métricas.
+     Combínalo con un color suave: bg-sky-50 text-sky-600, bg-amber-50 text-amber-600, bg-rose-50 text-rose-600 */
+  .icon-box {
+    @apply flex items-center justify-center w-11 h-11 rounded-xl;
+  }
+
   .input {
-    @apply w-full border border-slate-300 rounded-lg px-3 py-2.5 text-sm bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition;
+    @apply w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition;
     min-height: 40px;
   }
   .input-error {
@@ -146,7 +158,7 @@ body {
     @apply py-3 px-4 font-semibold;
   }
   .table tbody tr {
-    @apply border-b border-slate-100 hover:bg-slate-50/50 transition-colors;
+    @apply border-b border-slate-100 hover:bg-slate-50/60 transition-colors;
   }
   .table tbody td {
     @apply py-3 px-4 text-slate-700;

@@ -1,5 +1,5 @@
 <template>
-  <div class="flex h-screen overflow-hidden bg-slate-50">
+  <div class="flex h-screen overflow-hidden bg-slate-50 text-slate-900 antialiased">
     <!-- El ancho del sidebar se define en el layout, no dentro del componente -->
     <div v-if="$route.path !== '/login'" class="w-64 shrink-0">
       <Sidebar />

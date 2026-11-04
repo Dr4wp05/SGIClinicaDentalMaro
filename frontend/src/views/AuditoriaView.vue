@@ -9,7 +9,7 @@
       <button
         @click="exportarExcel"
         :disabled="exportando"
-        class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white rounded-lg font-medium text-sm transition-all shadow-sm hover:shadow-md cursor-pointer disabled:opacity-50"
+        class="btn-primary disabled:opacity-50"
       >
         <Download class="w-4 h-4" />
         {{ exportando ? 'Exportando...' : 'Exportar Excel' }}
@@ -17,7 +17,7 @@
     </div>
 
     <!-- Filtros -->
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+    <div class="card p-4 space-y-3">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="lg:col-span-2">
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Buscar</label>
@@ -28,7 +28,7 @@
               @input="debouncedFetch"
               type="text"
               placeholder="Usuario, acción, detalle, IP..."
-              class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+              class="input pl-9"
             />
           </div>
         </div>
@@ -38,7 +38,7 @@
           <select
             v-model="filtros.categoria"
             @change="fetchLogs(1)"
-            class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-teal-500 focus:outline-none bg-white"
+            class="input"
           >
             <option value="">Todas</option>
             <option v-for="c in categorias" :key="c.value" :value="c.value">{{ c.label }}</option>
@@ -50,7 +50,7 @@
           <select
             v-model="filtros.resultado"
             @change="fetchLogs(1)"
-            class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-teal-500 focus:outline-none bg-white"
+            class="input"
           >
             <option value="">Todos</option>
             <option value="EXITO">Éxito</option>
@@ -64,7 +64,7 @@
             v-model="filtros.desde"
             @change="fetchLogs(1)"
             type="date"
-            class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-teal-500 focus:outline-none"
+            class="input"
           />
         </div>
 
@@ -74,7 +74,7 @@
             v-model="filtros.hasta"
             @change="fetchLogs(1)"
             type="date"
-            class="w-full text-sm border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-teal-500 focus:outline-none"
+            class="input"
           />
         </div>
 
@@ -90,7 +90,7 @@
     </div>
 
     <!-- Tabla -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+    <div class="card overflow-hidden">
       <div v-if="loading" class="p-8 text-center text-slate-500 text-sm">Cargando registros...</div>
       <div v-else class="overflow-x-auto">
         <table class="w-full text-left text-sm text-slate-600">

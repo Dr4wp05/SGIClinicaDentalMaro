@@ -28,7 +28,7 @@
           <slot />
         </div>
 
-        <div v-if="$slots.footer" class="px-6 py-4 border-t border-slate-100 bg-slate-50/50 rounded-b-2xl">
+        <div v-if="$slots.footer" class="px-6 py-4 border-t border-slate-100 bg-slate-50/60 rounded-b-2xl">
           <slot name="footer" />
         </div>
       </div>

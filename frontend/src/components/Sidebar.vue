@@ -2,8 +2,8 @@
   <aside class="flex flex-col h-screen bg-slate-950 border-r border-slate-800/80 text-slate-300">
     <!-- Brand Header -->
     <div class="flex items-center gap-3 px-5 py-5 border-b border-slate-800/80">
-      <div class="p-2 bg-sky-500/10 rounded-xl border border-sky-500/20 text-sky-400">
-        <Activity class="w-6 h-6" />
+      <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-brand-600/10 border border-sky-500/25 text-sky-400 shrink-0">
+        <Activity class="w-5 h-5" />
       </div>
       <div class="min-w-0">
         <h2 class="font-bold text-white tracking-wide text-sm truncate">Clínica Maró</h2>
@@ -33,11 +33,16 @@
     <div class="mt-auto border-t border-slate-800/80 p-4 bg-slate-950/60 space-y-3">
       <div v-if="authStore.isAuthenticated" class="space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-xs font-semibold text-slate-100 truncate">{{ authStore.userName }}</p>
-            <span class="inline-block mt-1 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide bg-sky-500/10 text-sky-300 border border-sky-500/30 rounded">
-              {{ authStore.userRole }}
-            </span>
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-center justify-center w-8 h-8 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-bold text-sky-300 shrink-0">
+              {{ iniciales }}
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-slate-100 truncate">{{ authStore.userName }}</p>
+              <span class="inline-block mt-0.5 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide bg-sky-500/10 text-sky-300 border border-sky-500/30 rounded">
+                {{ authStore.userRole }}
+              </span>
+            </div>
           </div>
           <button
             @click="authStore.logout()"
@@ -77,9 +82,20 @@ import {
   LogOut,
   User
 } from 'lucide-vue-next'
+import { computed } from 'vue'
 import { useAuthStore } from '@/stores/authStore'
 
 const authStore = useAuthStore()
+
+const iniciales = computed(() => {
+  const nombre = (authStore.userName || '').trim()
+  if (!nombre) return 'US'
+  return nombre
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(parte => parte.charAt(0).toUpperCase())
+    .join('')
+})
 
 // Navegación declarativa: una sola fuente de verdad para rutas, etiquetas e iconos.
 const navItems = [

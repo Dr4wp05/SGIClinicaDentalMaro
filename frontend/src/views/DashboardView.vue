@@ -2,8 +2,8 @@
   <div class="p-6 md:p-8 space-y-8 bg-slate-50 min-h-screen w-full">
     <!-- Encabezado -->
     <div>
-      <h1 class="text-xl font-bold text-slate-900 tracking-tight">Panel de Control</h1>
-      <p class="text-sm text-slate-500 mt-1">Estado del stock en tiempo real · Clínica Dental Maró</p>
+      <h1 class="page-title">Panel de Control</h1>
+      <p class="page-subtitle">Estado del stock en tiempo real · Clínica Dental Maró</p>
     </div>
 
     <!-- Indicador de carga -->
@@ -21,36 +21,36 @@
     <template v-else>
       <!-- Tarjetas de Métricas -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div class="card p-6 flex items-center justify-between">
-          <div>
+        <div class="card p-6 flex items-center justify-between gap-4">
+          <div class="min-w-0">
             <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Productos</span>
-            <p class="text-3xl font-extrabold text-slate-900 mt-1">{{ totalProductos }}</p>
-            <p class="text-xs text-slate-400 mt-1">Insumos activos en catálogo</p>
+            <p class="text-3xl font-bold text-slate-900 tracking-tight mt-1">{{ totalProductos }}</p>
+            <p class="text-xs text-slate-500 mt-1">Insumos activos en catálogo</p>
           </div>
-          <div class="p-3 bg-brand-50 rounded-xl text-brand-600">
-            <Package class="w-6 h-6" />
+          <div class="icon-box bg-sky-50 text-sky-600 shrink-0">
+            <Package class="w-5 h-5" />
           </div>
         </div>
 
-        <div class="card p-6 flex items-center justify-between">
-          <div>
+        <div class="card p-6 flex items-center justify-between gap-4">
+          <div class="min-w-0">
             <span class="text-xs font-semibold text-amber-600 uppercase tracking-wider">Próximos a Vencer</span>
-            <p class="text-3xl font-extrabold text-amber-600 mt-1">{{ store.resumenAlertas.por_vencer }}</p>
-            <p class="text-xs text-slate-400 mt-1">Lotes que expiran pronto</p>
+            <p class="text-3xl font-bold text-amber-600 tracking-tight mt-1">{{ store.resumenAlertas.por_vencer }}</p>
+            <p class="text-xs text-slate-500 mt-1">Lotes que expiran pronto</p>
           </div>
-          <div class="p-3 bg-amber-50 rounded-xl text-amber-600">
-            <Clock class="w-6 h-6" />
+          <div class="icon-box bg-amber-50 text-amber-600 shrink-0">
+            <Clock class="w-5 h-5" />
           </div>
         </div>
 
-        <div class="card p-6 flex items-center justify-between">
-          <div>
+        <div class="card p-6 flex items-center justify-between gap-4">
+          <div class="min-w-0">
             <span class="text-xs font-semibold text-rose-600 uppercase tracking-wider">Stock Crítico</span>
-            <p class="text-3xl font-extrabold text-rose-600 mt-1">{{ store.resumenAlertas.stock_critico }}</p>
-            <p class="text-xs text-slate-400 mt-1">Insumos bajo el mínimo</p>
+            <p class="text-3xl font-bold text-rose-600 tracking-tight mt-1">{{ store.resumenAlertas.stock_critico }}</p>
+            <p class="text-xs text-slate-500 mt-1">Insumos bajo el mínimo</p>
           </div>
-          <div class="p-3 bg-rose-50 rounded-xl text-rose-600">
-            <AlertCircle class="w-6 h-6" />
+          <div class="icon-box bg-rose-50 text-rose-600 shrink-0">
+            <AlertCircle class="w-5 h-5" />
           </div>
         </div>
       </div>

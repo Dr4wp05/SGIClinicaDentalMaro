@@ -8,19 +8,19 @@
       </div>
       <button
         @click="abrirModalKit()"
-        class="bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all shadow-sm hover:shadow-md flex items-center gap-2 cursor-pointer"
+        class="btn-primary"
       >
         <span>+</span> Nuevo Kit
       </button>
     </div>
 
     <!-- Barra de Búsqueda -->
-    <div class="bg-white p-4 rounded-xl shadow-sm mb-6 flex flex-wrap gap-4 items-center border border-slate-200">
+    <div class="card p-4 mb-6 flex flex-wrap gap-3 items-center">
       <input
         v-model="filtroBusqueda"
         type="text"
         placeholder="Buscar kit por nombre o descripción..."
-        class="flex-1 min-w-[250px] border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        class="input flex-1 min-w-[250px]"
       />
     </div>
 
@@ -31,7 +31,7 @@
     </div>
 
     <!-- Tabla de Kits -->
-    <div v-else class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200/80">
+    <div v-else class="card overflow-hidden">
       <table class="w-full text-left border-collapse">
         <thead>
           <tr class="bg-slate-50 text-slate-500 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">

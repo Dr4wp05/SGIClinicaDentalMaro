@@ -5,13 +5,13 @@
       <!-- Header -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 class="text-xl font-bold text-slate-900 tracking-tight">Órdenes de Compra</h1>
-          <p class="text-sm text-slate-500 mt-1">Gestión de abastecimiento y pedidos a proveedores - Clínica Dental Maró</p>
+          <h1 class="page-title">Órdenes de Compra</h1>
+          <p class="page-subtitle">Gestión de abastecimiento y pedidos a proveedores - Clínica Dental Maró</p>
         </div>
         <button 
           @click="generarSugerencias"
           :disabled="generando"
-          class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gradient-to-b from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white rounded-lg font-medium text-sm transition-all shadow-sm hover:shadow-md cursor-pointer disabled:opacity-50"
+          class="btn-primary disabled:opacity-50"
         >
           <Sparkles class="w-4 h-4" />
           {{ generando ? 'Analizando Stock...' : 'Generar Sugerencia de Compra' }}
@@ -24,7 +24,7 @@
       </div>
 
       <!-- Tabla de Órdenes -->
-      <div v-else class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+      <div v-else class="card overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm text-slate-600">
             <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase text-xs tracking-wider">
@@ -38,7 +38,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="o in store.ordenesCompra" :key="o.id" class="hover:bg-slate-50/50 transition-colors">
+              <tr v-for="o in store.ordenesCompra" :key="o.id" class="hover:bg-slate-50/60 transition-colors">
                 <td class="px-6 py-4 font-mono font-bold text-slate-800">
                   #OC-{{ o.id }}
                 </td>

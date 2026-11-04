@@ -1,38 +1,38 @@
 <template>
   <div class="p-8 space-y-6 bg-slate-50 min-h-screen w-full max-w-4xl">
     <div>
-      <h1 class="text-xl font-bold text-slate-900 tracking-tight">Mi Cuenta</h1>
-      <p class="text-sm text-slate-500 mt-1">Administra tus datos personales y credenciales de acceso</p>
+      <h1 class="page-title">Mi Cuenta</h1>
+      <p class="page-subtitle">Administra tus datos personales y credenciales de acceso</p>
     </div>
 
     <!-- Datos personales -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow p-6 space-y-4">
-      <h2 class="text-lg font-semibold text-slate-800 border-b border-slate-100 pb-2">Datos Personales</h2>
+    <div class="panel space-y-4">
+      <h2 class="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">Datos Personales</h2>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nombre</label>
-          <input v-model="perfil.first_name" type="text" class="w-full text-sm border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          <label class="label">Nombre</label>
+          <input v-model="perfil.first_name" type="text" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Apellido</label>
-          <input v-model="perfil.last_name" type="text" class="w-full text-sm border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          <label class="label">Apellido</label>
+          <input v-model="perfil.last_name" type="text" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Email</label>
-          <input v-model="perfil.email" type="email" class="w-full text-sm border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          <label class="label">Email</label>
+          <input v-model="perfil.email" type="email" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Teléfono</label>
-          <input v-model="perfil.telefono" type="text" class="w-full text-sm border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          <label class="label">Teléfono</label>
+          <input v-model="perfil.telefono" type="text" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Usuario</label>
-          <input :value="perfil.username" type="text" disabled class="w-full text-sm border border-slate-200 rounded-lg p-2.5 bg-slate-100 text-slate-500" />
+          <label class="label">Usuario</label>
+          <input :value="perfil.username" type="text" disabled class="input bg-slate-100 text-slate-500" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Rol</label>
-          <input :value="perfil.rol" type="text" disabled class="w-full text-sm border border-slate-200 rounded-lg p-2.5 bg-slate-100 text-slate-500" />
+          <label class="label">Rol</label>
+          <input :value="perfil.rol" type="text" disabled class="input bg-slate-100 text-slate-500" />
         </div>
       </div>
 
@@ -40,7 +40,7 @@
         <button
           @click="guardarPerfil"
           :disabled="guardandoPerfil"
-          class="px-4 py-2 text-sm font-medium bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+          class="btn-primary disabled:opacity-50"
         >
           {{ guardandoPerfil ? 'Guardando...' : 'Guardar cambios' }}
         </button>
@@ -48,21 +48,21 @@
     </div>
 
     <!-- Cambio de contraseña -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow p-6 space-y-4">
-      <h2 class="text-lg font-semibold text-slate-800 border-b border-slate-100 pb-2">Cambiar Contraseña</h2>
+    <div class="panel space-y-4">
+      <h2 class="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">Cambiar Contraseña</h2>
 
       <div class="space-y-3 max-w-md">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Contraseña actual</label>
-          <input v-model="pass.actual" type="password" class="w-full text-sm border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          <label class="label">Contraseña actual</label>
+          <input v-model="pass.actual" type="password" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nueva contraseña</label>
-          <input v-model="pass.nueva" type="password" class="w-full text-sm border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          <label class="label">Nueva contraseña</label>
+          <input v-model="pass.nueva" type="password" class="input" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Confirmar nueva contraseña</label>
-          <input v-model="pass.confirmar" type="password" class="w-full text-sm border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          <label class="label">Confirmar nueva contraseña</label>
+          <input v-model="pass.confirmar" type="password" class="input" />
         </div>
       </div>
 
@@ -72,7 +72,7 @@
         <button
           @click="cambiarPassword"
           :disabled="guardandoPass"
-          class="px-4 py-2 text-sm font-medium bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+          class="btn-primary disabled:opacity-50"
         >
           {{ guardandoPass ? 'Actualizando...' : 'Cambiar contraseña' }}
         </button>
@@ -80,14 +80,14 @@
     </div>
 
     <!-- Cerrar sesión -->
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow p-6 flex items-center justify-between">
+    <div class="panel flex items-center justify-between">
       <div>
         <h2 class="text-sm font-semibold text-slate-800">Cerrar sesión</h2>
         <p class="text-xs text-slate-500">Finaliza tu sesión en este dispositivo.</p>
       </div>
       <button
         @click="authStore.logout()"
-        class="px-4 py-2 text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition-colors cursor-pointer"
+        class="btn-danger"
       >
         Cerrar sesión
       </button>

@@ -3,8 +3,8 @@
     <!-- Cabecera -->
     <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6">
       <div>
-        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Gestión de Proveedores</h1>
-        <p class="text-sm text-slate-500 mt-1">Administración del catálogo de proveedores de la clínica</p>
+        <h1 class="page-title">Gestión de Proveedores</h1>
+        <p class="page-subtitle">Administración del catálogo de proveedores de la clínica</p>
       </div>
       <button @click="abrirModalProveedor()" class="btn-primary">
         <Plus class="w-4 h-4" />
@@ -59,14 +59,14 @@
               <div class="flex justify-end gap-2">
                 <button
                   @click="abrirModalProveedor(prov)"
-                  class="btn-sm bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-md cursor-pointer inline-flex items-center"
+                  class="btn-sm bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg cursor-pointer inline-flex items-center"
                   title="Editar Proveedor"
                 >
                   <Pencil class="w-3.5 h-3.5" />
                 </button>
                 <button
                   @click="confirmarEliminar(prov)"
-                  class="btn-sm bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-md cursor-pointer inline-flex items-center"
+                  class="btn-sm bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg cursor-pointer inline-flex items-center"
                   title="Eliminar Proveedor"
                 >
                   <Trash2 class="w-3.5 h-3.5" />
