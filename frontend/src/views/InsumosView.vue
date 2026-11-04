@@ -1,10 +1,10 @@
 <template>
-  <div class="insumos-container p-6 bg-slate-50 min-h-screen">
+  <div class="insumos-container p-6 md:p-8 bg-slate-50 min-h-screen">
     <!-- Cabecera -->
-    <div class="flex justify-between items-center mb-6">
+    <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6">
       <div>
-        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Gestión de Insumos y Lotes</h1>
-        <p class="text-sm text-slate-500 mt-1">Administración del catálogo de productos y recepciones de stock</p>
+        <h1 class="page-title">Gestión de Insumos y Lotes</h1>
+        <p class="page-subtitle">Administración del catálogo de productos y recepciones de stock</p>
       </div>
       <div class="flex gap-3 items-center">
         <!-- Acciones Carga Masiva y Exportación -->
@@ -50,7 +50,7 @@
       />
       <button
         @click="mostrarEscaner = true"
-        class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-sm cursor-pointer"
+        class="btn-secondary"
         title="Escanear código de barras"
       >
         <ScanLine class="w-4 h-4" />
@@ -101,10 +101,7 @@
               <td class="py-3 px-4 text-center font-bold text-slate-800">{{ prod.stock_total }}</td>
               <td class="py-3 px-4 text-center text-slate-500">{{ prod.stock_minimo }}</td>
               <td class="py-3 px-4 text-center">
-                <span 
-                  :class="prod.stock_total <= prod.stock_minimo ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'"
-                  class="px-2 py-1 rounded-full text-xs font-semibold"
-                >
+                <span :class="prod.stock_total <= prod.stock_minimo ? 'badge-danger' : 'badge-success'">
                   {{ prod.stock_total <= prod.stock_minimo ? 'Crítico' : 'Normal' }}
                 </span>
               </td>
@@ -117,7 +114,7 @@
                 </button>
                 <button 
                   @click="abrirModalLote(prod)" 
-                  class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-2 py-1 rounded border border-slate-300 cursor-pointer"
+                  class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-2 py-1 rounded-lg border border-slate-300 cursor-pointer transition-colors"
                   title="Ingresar nuevo lote"
                 >
                   + Lote
@@ -126,14 +123,14 @@
                 <!-- Acciones de Edición y Desactivación (RF01) -->
                 <button 
                   @click="abrirModalProducto(prod)" 
-                  class="bg-amber-100 hover:bg-amber-200 text-amber-700 text-xs px-2 py-1 rounded border border-amber-300 cursor-pointer"
+                  class="bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded-lg border border-amber-200 cursor-pointer transition-colors"
                   title="Editar Insumo"
                 >
                   <Pencil class="w-3 h-3" />
                 </button>
                 <button 
                   @click="confirmarDesactivar(prod)" 
-                  class="bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs px-2 py-1 rounded border border-rose-300 cursor-pointer"
+                  class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs px-2 py-1 rounded-lg border border-rose-200 cursor-pointer transition-colors"
                   title="Desactivar Insumo (Soft Delete)"
                 >
                   <Trash2 class="w-3 h-3" />
@@ -186,47 +183,47 @@
     </div>
 
     <!-- MODAL NUEVO / EDITAR PRODUCTO -->
-    <div v-if="modalProductoOpen" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-      <div class="bg-white rounded-xl shadow-xl w-full max-w-lg p-6">
-        <h2 class="text-lg font-bold text-slate-800 mb-4">{{ editandoProducto ? 'Editar Insumo' : 'Crear Nuevo Insumo' }}</h2>
+    <div v-if="modalProductoOpen" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
+        <h2 class="text-lg font-bold text-slate-900 mb-4">{{ editandoProducto ? 'Editar Insumo' : 'Crear Nuevo Insumo' }}</h2>
         
         <form @submit.prevent="guardarProducto" class="space-y-4">
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Código de Barras *</label>
-              <input v-model="formProducto.codigo_barras" type="text" required :disabled="editandoProducto" class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm disabled:bg-slate-100 disabled:text-slate-500" />
+              <label class="label">Código de Barras *</label>
+              <input v-model="formProducto.codigo_barras" type="text" required :disabled="editandoProducto" class="input disabled:bg-slate-100 disabled:text-slate-500" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre Insumo *</label>
-              <input v-model="formProducto.nombre" type="text" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+              <label class="label">Nombre Insumo *</label>
+              <input v-model="formProducto.nombre" type="text" required class="input" />
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Marca</label>
-              <input v-model="formProducto.marca" type="text" class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+              <label class="label">Marca</label>
+              <input v-model="formProducto.marca" type="text" class="input" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría *</label>
-              <select v-model="formProducto.categoria" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm bg-white">
+              <label class="label">Categoría *</label>
+              <select v-model="formProducto.categoria" required class="input">
                 <option value="" disabled>Seleccione Categoria</option>
                 <option v-for="cat in store.categorias" :key="cat.id" :value="cat.id">{{ cat.nombre }}</option>
               </select>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Proveedor Habitual</label>
-              <select v-model="formProducto.proveedor_habitual" class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm bg-white">
+              <label class="label">Proveedor Habitual</label>
+              <select v-model="formProducto.proveedor_habitual" class="input">
                 <option :value="null">Ninguno / Sin definir</option>
                 <option v-for="prov in store.proveedores" :key="prov.id" :value="prov.id">{{ prov.nombre_fantasia }}</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Unidad de Medida *</label>
-              <select v-model="formProducto.unidad_medida" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm bg-white">
+              <label class="label">Unidad de Medida *</label>
+              <select v-model="formProducto.unidad_medida" required class="input">
                 <option value="caja">Caja</option>
                 <option value="cartucho">Cartucho</option>
                 <option value="frasco">Frasco</option>
@@ -238,17 +235,17 @@
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Stock Mínimo Crítico *</label>
-            <input v-model.number="formProducto.stock_minimo" type="number" min="0" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+            <label class="label">Stock Mínimo Crítico *</label>
+            <input v-model.number="formProducto.stock_minimo" type="number" min="0" required class="input" />
           </div>
 
-          <div v-if="errorForm" class="text-xs text-red-600 bg-red-50 border border-red-200 p-2 rounded">
-            {{ errorForm }}
+          <div v-if="errorForm" class="flex items-start gap-2 text-sm text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-xl">
+            <span>{{ errorForm }}</span>
           </div>
 
-          <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
-            <button type="button" @click="modalProductoOpen = false" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded cursor-pointer">Cancelar</button>
-            <button type="submit" :disabled="store.loading" class="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 cursor-pointer">
+          <div class="flex justify-end gap-3 pt-5 border-t border-slate-100">
+            <button type="button" @click="modalProductoOpen = false" class="btn-secondary">Cancelar</button>
+            <button type="submit" :disabled="store.loading" class="btn-primary">
               {{ store.loading ? 'Guardando...' : (editandoProducto ? 'Actualizar Insumo' : 'Guardar Insumo') }}
             </button>
           </div>
@@ -257,14 +254,14 @@
     </div>
 
     <!-- MODAL NUEVO LOTE -->
-    <div v-if="modalLoteOpen" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-      <div class="bg-white rounded-xl shadow-xl w-full max-w-lg p-6">
-        <h2 class="text-lg font-bold text-slate-800 mb-4">Ingresar Nuevo Lote de Stock</h2>
+    <div v-if="modalLoteOpen" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
+        <h2 class="text-lg font-bold text-slate-900 mb-4">Ingresar Nuevo Lote de Stock</h2>
         
         <form @submit.prevent="guardarLote" class="space-y-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Producto / Insumo *</label>
-            <select v-model="formLote.producto" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm bg-white">
+            <label class="label">Producto / Insumo *</label>
+            <select v-model="formLote.producto" required class="input">
               <option value="" disabled>Seleccionar Producto</option>
               <option v-for="prod in store.productos" :key="prod.id" :value="prod.id">
                 {{ prod.nombre }} ({{ prod.codigo_barras }})
@@ -272,40 +269,40 @@
             </select>
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Número de Lote *</label>
-              <input v-model="formLote.numero_lote" type="text" placeholder="EJ: L-2026-001" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+              <label class="label">Número de Lote *</label>
+              <input v-model="formLote.numero_lote" type="text" placeholder="EJ: L-2026-001" required class="input" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Cantidad Inicial *</label>
-              <input v-model.number="formLote.cantidad_inicial" type="number" min="1" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+              <label class="label">Cantidad Inicial *</label>
+              <input v-model.number="formLote.cantidad_inicial" type="number" min="1" required class="input" />
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Compra *</label>
-              <input v-model="formLote.fecha_compra" type="date" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+              <label class="label">Fecha Compra *</label>
+              <input v-model="formLote.fecha_compra" type="date" required class="input" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha Vencimiento *</label>
-              <input v-model="formLote.fecha_vencimiento" type="date" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+              <label class="label">Fecha Vencimiento *</label>
+              <input v-model="formLote.fecha_vencimiento" type="date" required class="input" />
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Costo Unitario ($)</label>
-            <input v-model.number="formLote.costo_unitario" type="number" step="0.01" min="0" class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+            <label class="label">Costo Unitario ($)</label>
+            <input v-model.number="formLote.costo_unitario" type="number" step="0.01" min="0" class="input" />
           </div>
 
-          <div v-if="errorForm" class="text-xs text-red-600 bg-red-50 border border-red-200 p-2 rounded">
-            {{ errorForm }}
+          <div v-if="errorForm" class="flex items-start gap-2 text-sm text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-xl">
+            <span>{{ errorForm }}</span>
           </div>
 
-          <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
-            <button type="button" @click="modalLoteOpen = false" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded cursor-pointer">Cancelar</button>
-            <button type="submit" :disabled="store.loading" class="px-4 py-2 text-sm bg-emerald-600 text-white rounded hover:bg-emerald-700 disabled:opacity-50 cursor-pointer">
+          <div class="flex justify-end gap-3 pt-5 border-t border-slate-100">
+            <button type="button" @click="modalLoteOpen = false" class="btn-secondary">Cancelar</button>
+            <button type="submit" :disabled="store.loading" class="btn-success">
               {{ store.loading ? 'Guardando...' : 'Guardar Lote' }}
             </button>
           </div>
@@ -322,24 +319,24 @@
 
     <!-- MODAL CARGA MASIVA DESDE EXCEL -->
     <div v-if="mostrarModalImportar" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4 border border-slate-200">
-        <h3 class="text-lg font-bold text-slate-800">Carga Masiva desde Excel</h3>
+      <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-slate-200">
+        <h3 class="text-lg font-bold text-slate-900">Carga Masiva desde Excel</h3>
         <p class="text-xs text-slate-500">Selecciona una plantilla .xlsx con las columnas requeridas: Nombre, Categoria, StockMinimo, Lote, FechaVencimiento, CostoUnitario, CantidadInicial.</p>
 
         <input 
           type="file" 
           ref="fileInput" 
           accept=".xlsx, .xls" 
-          class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100 cursor-pointer" 
+          class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100 cursor-pointer" 
         />
 
-        <div v-if="cargandoImportacion" class="text-xs text-teal-600 font-medium">
+        <div v-if="cargandoImportacion" class="text-xs text-sky-600 font-medium">
           Procesando e importando archivo Excel...
         </div>
 
-        <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
-          <button @click="mostrarModalImportar = false" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">Cancelar</button>
-          <button @click="subirArchivo" :disabled="cargandoImportacion" class="px-4 py-2 text-sm bg-teal-600 text-white rounded-lg hover:bg-teal-700 disabled:opacity-50 cursor-pointer">
+        <div class="flex justify-end gap-3 pt-5 border-t border-slate-100">
+          <button @click="mostrarModalImportar = false" class="btn-secondary">Cancelar</button>
+          <button @click="subirArchivo" :disabled="cargandoImportacion" class="btn-primary">
             {{ cargandoImportacion ? 'Importando...' : 'Subir e Importar' }}
           </button>
         </div>

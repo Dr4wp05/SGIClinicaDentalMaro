@@ -1,10 +1,10 @@
 <template>
-  <div class="kits-container p-6 bg-slate-50 min-h-screen">
+  <div class="kits-container p-6 md:p-8 bg-slate-50 min-h-screen">
     <!-- Cabecera -->
-    <div class="flex justify-between items-center mb-6">
+    <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6">
       <div>
-        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Kits Quirúrgicos</h1>
-        <p class="text-sm text-slate-500 mt-1">Armado y consumo automatizado de kits por procedimiento (FEFO)</p>
+        <h1 class="page-title">Kits Quirúrgicos</h1>
+        <p class="page-subtitle">Armado y consumo automatizado de kits por procedimiento (FEFO)</p>
       </div>
       <button
         @click="abrirModalKit()"
@@ -43,21 +43,14 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 text-sm">
-          <tr v-for="kit in kitsFiltrados" :key="kit.id" class="hover:bg-slate-50/50 transition-colors">
+          <tr v-for="kit in kitsFiltrados" :key="kit.id" class="hover:bg-slate-50/60 transition-colors">
             <td class="py-3 px-4 font-semibold text-slate-800">{{ kit.nombre }}</td>
             <td class="py-3 px-4 text-slate-600">{{ kit.descripcion || '—' }}</td>
             <td class="py-3 px-4 text-slate-600">
-              <span class="inline-block px-2 py-0.5 text-xs bg-slate-100 border border-slate-200 rounded">
-                {{ (kit.insumos || []).length }} insumo(s)
-              </span>
+              <span class="badge-neutral">{{ (kit.insumos || []).length }} insumo(s)</span>
             </td>
             <td class="py-3 px-4">
-              <span
-                class="inline-block px-2 py-0.5 text-xs font-semibold rounded border"
-                :class="kit.activo
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-slate-100 text-slate-500 border-slate-300'"
-              >
+              <span :class="kit.activo ? 'badge-success' : 'badge-neutral'">
                 {{ kit.activo ? 'Activo' : 'Inactivo' }}
               </span>
             </td>
@@ -106,19 +99,19 @@
     </div>
 
     <!-- MODAL NUEVO / EDITAR KIT -->
-    <div v-if="modalKitOpen" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-      <div class="bg-white rounded-xl shadow-xl w-full max-w-lg p-6">
-        <h2 class="text-lg font-bold text-slate-800 mb-4">{{ editandoKit ? 'Editar Kit' : 'Crear Nuevo Kit' }}</h2>
+    <div v-if="modalKitOpen" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
+        <h2 class="text-lg font-bold text-slate-900 mb-4">{{ editandoKit ? 'Editar Kit' : 'Crear Nuevo Kit' }}</h2>
 
         <form @submit.prevent="guardarKit" class="space-y-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre del Kit *</label>
-            <input v-model="formKit.nombre" type="text" placeholder="Ej: Kit Endodoncia" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+            <label class="label">Nombre del Kit *</label>
+            <input v-model="formKit.nombre" type="text" placeholder="Ej: Kit Endodoncia" required class="input" />
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Descripción</label>
-            <textarea v-model="formKit.descripcion" rows="3" class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm"></textarea>
+            <label class="label">Descripción</label>
+            <textarea v-model="formKit.descripcion" rows="3" class="input"></textarea>
           </div>
 
           <div class="flex items-center gap-2">
@@ -126,13 +119,13 @@
             <label for="kit-activo" class="text-sm text-slate-700">Kit activo</label>
           </div>
 
-          <div v-if="errorForm" class="text-xs text-red-600 bg-red-50 border border-red-200 p-2 rounded">
-            {{ errorForm }}
+          <div v-if="errorForm" class="flex items-start gap-2 text-sm text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-xl">
+            <span>{{ errorForm }}</span>
           </div>
 
-          <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
-            <button type="button" @click="modalKitOpen = false" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded cursor-pointer">Cancelar</button>
-            <button type="submit" :disabled="store.loading" class="px-4 py-2 text-sm bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 cursor-pointer">
+          <div class="flex justify-end gap-3 pt-5 border-t border-slate-100">
+            <button type="button" @click="modalKitOpen = false" class="btn-secondary">Cancelar</button>
+            <button type="submit" :disabled="store.loading" class="btn-primary">
               {{ store.loading ? 'Guardando...' : (editandoKit ? 'Actualizar Kit' : 'Guardar Kit') }}
             </button>
           </div>
@@ -141,21 +134,21 @@
     </div>
 
     <!-- MODAL GESTIÓN DE INSUMOS DEL KIT -->
-    <div v-if="modalInsumosOpen" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-      <div class="bg-white rounded-xl shadow-xl w-full max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
+    <div v-if="modalInsumosOpen" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
         <div class="flex justify-between items-center mb-4">
           <div>
-            <h2 class="text-lg font-bold text-slate-800">Insumos del Kit</h2>
+            <h2 class="text-lg font-bold text-slate-900">Insumos del Kit</h2>
             <p class="text-xs text-slate-500">{{ kitSeleccionado?.nombre }}</p>
           </div>
-          <button @click="modalInsumosOpen = false" class="text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+          <button @click="modalInsumosOpen = false" class="text-slate-400 hover:text-slate-700 cursor-pointer p-1 rounded-lg hover:bg-slate-100">✕</button>
         </div>
 
         <!-- Formulario agregar insumo -->
-        <form @submit.prevent="agregarInsumo" class="bg-slate-50 border border-slate-200 rounded-lg p-3 mb-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <form @submit.prevent="agregarInsumo" class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
           <div class="md:col-span-2">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Producto *</label>
-            <select v-model="formInsumo.producto" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm">
+            <label class="label">Producto *</label>
+            <select v-model="formInsumo.producto" required class="input">
               <option :value="null" disabled>Seleccione un producto</option>
               <option v-for="p in store.productos" :key="p.id" :value="p.id">
                 {{ p.nombre }} ({{ p.codigo_barras || 'sin código' }})
@@ -163,11 +156,11 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Cantidad *</label>
-            <input v-model.number="formInsumo.cantidad_necesaria" type="number" min="1" required class="w-full border border-slate-300 rounded px-3 py-1.5 text-sm" />
+            <label class="label">Cantidad *</label>
+            <input v-model.number="formInsumo.cantidad_necesaria" type="number" min="1" required class="input" />
           </div>
           <div>
-            <button type="submit" :disabled="store.loading" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-sm font-medium disabled:opacity-50 cursor-pointer">
+            <button type="submit" :disabled="store.loading" class="btn-primary w-full">
               {{ insumoEditandoId ? 'Actualizar' : 'Agregar' }}
             </button>
           </div>
@@ -190,14 +183,14 @@
                 <div class="flex justify-end gap-2">
                   <button
                     @click="editarInsumo(ins)"
-                    class="bg-amber-100 hover:bg-amber-200 text-amber-700 text-xs px-2 py-1 rounded border border-amber-300 cursor-pointer"
+                    class="bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded-lg border border-amber-200 cursor-pointer transition-colors"
                     title="Editar"
                   >
                     <Pencil class="w-3 h-3" />
                   </button>
                   <button
                     @click="eliminarInsumo(ins)"
-                    class="bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs px-2 py-1 rounded border border-rose-300 cursor-pointer"
+                    class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs px-2 py-1 rounded-lg border border-rose-200 cursor-pointer transition-colors"
                     title="Eliminar"
                   >
                     <Trash2 class="w-3 h-3" />
@@ -213,8 +206,8 @@
           </tbody>
         </table>
 
-        <div v-if="errorInsumo" class="mt-3 text-xs text-red-600 bg-red-50 border border-red-200 p-2 rounded">
-          {{ errorInsumo }}
+        <div v-if="errorInsumo" class="mt-3 flex items-start gap-2 text-sm text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-xl">
+          <span>{{ errorInsumo }}</span>
         </div>
       </div>
     </div>

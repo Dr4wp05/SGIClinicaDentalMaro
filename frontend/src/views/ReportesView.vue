@@ -1,8 +1,8 @@
 <template>
-  <div class="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
+  <div class="p-6 md:p-8 max-w-7xl mx-auto space-y-8 bg-slate-50 min-h-screen w-full">
     <div>
-      <h1 class="text-xl font-bold text-slate-900 tracking-tight">Panel BI · Inteligencia de Negocio</h1>
-      <p class="text-sm text-slate-500 mt-1">Métricas financieras, evolución del inventario y cotización del dólar</p>
+      <h1 class="page-title">Panel BI · Inteligencia de Negocio</h1>
+      <p class="page-subtitle">Métricas financieras, evolución del inventario y cotización del dólar</p>
     </div>
 
     <!-- Carga inicial -->
@@ -17,7 +17,7 @@
         <div class="card p-6 space-y-2">
           <div class="flex items-center justify-between">
             <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Capital Inmovilizado</p>
-            <div class="p-2 bg-brand-50 rounded-lg text-brand-600">
+            <div class="icon-box bg-sky-50 text-sky-600 w-9 h-9">
               <Wallet class="w-4 h-4" />
             </div>
           </div>
@@ -28,7 +28,7 @@
         <div class="card p-6 space-y-2">
           <div class="flex items-center justify-between">
             <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pérdidas por Merma</p>
-            <div class="p-2 bg-rose-50 rounded-lg text-rose-600">
+            <div class="icon-box bg-rose-50 text-rose-600 w-9 h-9">
               <TrendingDown class="w-4 h-4" />
             </div>
           </div>
@@ -39,7 +39,7 @@
         <div class="card p-6 space-y-2">
           <div class="flex items-center justify-between">
             <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Eficiencia de Inventario</p>
-            <div class="p-2 bg-emerald-50 rounded-lg text-emerald-600">
+            <div class="icon-box bg-emerald-50 text-emerald-600 w-9 h-9">
               <TrendingUp class="w-4 h-4" />
             </div>
           </div>
@@ -50,7 +50,7 @@
         <div class="card p-6 space-y-2">
           <div class="flex items-center justify-between">
             <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Dólar Observado</p>
-            <div class="p-2 bg-sky-50 rounded-lg text-sky-600">
+            <div class="icon-box bg-sky-50 text-sky-600 w-9 h-9">
               <DollarSign class="w-4 h-4" />
             </div>
           </div>

@@ -3,8 +3,8 @@
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
-        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Auditoría del Sistema</h1>
-        <p class="text-sm text-slate-500 mt-1">Registro unificado de toda la actividad - Clínica Dental Maró</p>
+        <h1 class="page-title">Auditoría del Sistema</h1>
+        <p class="page-subtitle">Registro unificado de toda la actividad - Clínica Dental Maró</p>
       </div>
       <button
         @click="exportarExcel"
@@ -106,7 +106,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            <tr v-for="log in logs" :key="log.id" class="hover:bg-slate-50/50 transition-colors">
+            <tr v-for="log in logs" :key="log.id" class="hover:bg-slate-50/60 transition-colors">
               <td class="px-4 py-3 text-xs font-mono text-slate-500 whitespace-nowrap">
                 {{ formatearFecha(log.fecha_hora) }}
               </td>

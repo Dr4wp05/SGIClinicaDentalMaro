@@ -60,7 +60,7 @@
                   <!-- Botón Exportar PDF -->
                   <button 
                     @click="imprimirOrden(o)"
-                    class="px-3 py-1 bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-300 rounded-md text-xs font-medium cursor-pointer inline-flex items-center gap-1"
+                    class="px-3 py-1 bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-300 rounded-lg text-xs font-medium cursor-pointer inline-flex items-center gap-1 transition-colors"
                     title="Exportar documento PDF"
                   >
                     <Printer class="w-3 h-3" /> PDF
@@ -69,21 +69,21 @@
                   <button 
                     v-if="o.estado === 'borrador'"
                     @click="cambiarEstado(o.id, 'enviada')"
-                    class="px-3 py-1 bg-sky-50 text-sky-600 hover:bg-sky-100 border border-sky-200 rounded-md text-xs font-medium cursor-pointer"
+                    class="px-3 py-1 bg-sky-50 text-sky-600 hover:bg-sky-100 border border-sky-200 rounded-lg text-xs font-medium cursor-pointer transition-colors"
                   >
                     Marcar Enviada
                   </button>
                   <button 
                     v-if="o.estado === 'enviada'"
                     @click="cambiarEstado(o.id, 'recibida')"
-                    class="px-3 py-1 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200 rounded-md text-xs font-medium cursor-pointer"
+                    class="px-3 py-1 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-xs font-medium cursor-pointer transition-colors"
                   >
                     Recibir Insumos
                   </button>
                   <button 
                     v-if="o.estado !== 'recibida' && o.estado !== 'cancelada'"
                     @click="cambiarEstado(o.id, 'cancelada')"
-                    class="px-3 py-1 bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 rounded-md text-xs font-medium cursor-pointer"
+                    class="px-3 py-1 bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 rounded-lg text-xs font-medium cursor-pointer transition-colors"
                   >
                     Cancelar
                   </button>
