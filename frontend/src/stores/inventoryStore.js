@@ -12,7 +12,11 @@ export const useInventoryStore = defineStore('inventory', {
     resumenAlertas: {
       stock_critico: 0,
       por_vencer: 0,
-      total_alertas: 0
+      vencidos: 0,
+      total_alertas: 0,
+      detalle_stock_critico: [],
+      detalle_por_vencer: [],
+      detalle_vencidos: [],
     },
     // Nuevos estados para el módulo BI
     reporteFinanciero: { capital_inmovilizado: 0, perdida_mermas: 0, total_lotes_activos: 0 },
@@ -344,7 +348,16 @@ export const useInventoryStore = defineStore('inventory', {
     async fetchResumenAlertas() {
       try {
         const response = await api.get('alertas/resumen/')
-        this.resumenAlertas = response.data
+        this.resumenAlertas = {
+          stock_critico: 0,
+          por_vencer: 0,
+          vencidos: 0,
+          total_alertas: 0,
+          detalle_stock_critico: [],
+          detalle_por_vencer: [],
+          detalle_vencidos: [],
+          ...response.data,
+        }
       } catch (err) {
         console.error('Error al cargar alertas:', err)
       }

@@ -55,6 +55,153 @@
         </div>
       </div>
 
+      <!-- Panel de Alertas Detalladas -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Stock Crítico -->
+        <div class="card p-0 overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <div class="p-2 bg-rose-50 rounded-lg text-rose-600">
+                <AlertCircle class="w-4 h-4" />
+              </div>
+              <div>
+                <h2 class="text-sm font-semibold text-slate-800">Stock Crítico</h2>
+                <p class="text-xs text-slate-500">Insumos bajo el mínimo requerido</p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold px-2 py-1 rounded-full bg-rose-100 text-rose-700">
+              {{ store.resumenAlertas.detalle_stock_critico.length }}
+            </span>
+          </div>
+
+          <div v-if="store.resumenAlertas.detalle_stock_critico.length === 0">
+            <EmptyState
+              titulo="Sin stock crítico"
+              descripcion="Todos los insumos están por sobre su stock mínimo."
+              :icono="CheckCircle2"
+            />
+          </div>
+          <ul v-else class="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+            <li
+              v-for="p in store.resumenAlertas.detalle_stock_critico"
+              :key="p.id"
+              class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-slate-800 truncate">{{ p.nombre }}</p>
+                <p class="text-xs text-slate-500 truncate">
+                  {{ p.categoria_nombre || 'Sin categoría' }}
+                  <span v-if="p.proveedor_nombre"> · {{ p.proveedor_nombre }}</span>
+                </p>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <p class="text-sm font-semibold text-rose-600">
+                  {{ p.stock_total }} / {{ p.stock_minimo }}
+                </p>
+                <p class="text-xs text-slate-500">Faltan {{ p.faltante }}</p>
+              </div>
+            </li>
+          </ul>
+          <div class="px-5 py-3 border-t border-slate-100 bg-slate-50">
+            <router-link to="/insumos" class="text-xs font-semibold text-brand-600 hover:text-brand-700">
+              Ver todos los insumos →
+            </router-link>
+          </div>
+        </div>
+
+        <!-- Próximos a Vencer -->
+        <div class="card p-0 overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <div class="p-2 bg-amber-50 rounded-lg text-amber-600">
+                <Clock class="w-4 h-4" />
+              </div>
+              <div>
+                <h2 class="text-sm font-semibold text-slate-800">Próximos a Vencer</h2>
+                <p class="text-xs text-slate-500">Lotes que expiran en los próximos 30 días</p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold px-2 py-1 rounded-full bg-amber-100 text-amber-700">
+              {{ store.resumenAlertas.detalle_por_vencer.length }}
+            </span>
+          </div>
+
+          <div v-if="store.resumenAlertas.detalle_por_vencer.length === 0">
+            <EmptyState
+              titulo="Sin vencimientos próximos"
+              descripcion="No hay lotes que expiren en los próximos 30 días."
+              :icono="CheckCircle2"
+            />
+          </div>
+          <ul v-else class="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+            <li
+              v-for="l in store.resumenAlertas.detalle_por_vencer"
+              :key="l.id"
+              class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-slate-800 truncate">{{ l.producto_nombre }}</p>
+                <p class="text-xs text-slate-500 truncate">
+                  Lote {{ l.numero_lote }} · {{ l.cantidad_actual }} {{ l.unidad_medida || 'u.' }}
+                </p>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <span
+                  class="text-xs font-semibold px-2 py-1 rounded-full"
+                  :class="badgeVencimiento(l.dias_restantes)"
+                >
+                  {{ l.dias_restantes }} días
+                </span>
+                <p class="text-xs text-slate-500 mt-1">{{ formatFecha(l.fecha_vencimiento) }}</p>
+              </div>
+            </li>
+          </ul>
+          <div class="px-5 py-3 border-t border-slate-100 bg-slate-50">
+            <router-link to="/reportes" class="text-xs font-semibold text-brand-600 hover:text-brand-700">
+              Ver reporte de vencimientos →
+            </router-link>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lotes ya vencidos con stock -->
+      <div v-if="store.resumenAlertas.detalle_vencidos.length > 0" class="card p-0 overflow-hidden border-rose-300">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-rose-100 bg-rose-50">
+          <div class="flex items-center gap-2">
+            <div class="p-2 bg-rose-100 rounded-lg text-rose-700">
+              <AlertTriangle class="w-4 h-4" />
+            </div>
+            <div>
+              <h2 class="text-sm font-semibold text-rose-800">Lotes Vencidos con Stock</h2>
+              <p class="text-xs text-rose-600">Requieren acción inmediata: retirar o registrar merma</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold px-2 py-1 rounded-full bg-rose-200 text-rose-800">
+            {{ store.resumenAlertas.detalle_vencidos.length }}
+          </span>
+        </div>
+        <ul class="divide-y divide-rose-100 max-h-64 overflow-y-auto">
+          <li
+            v-for="l in store.resumenAlertas.detalle_vencidos"
+            :key="l.id"
+            class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-rose-50/50 transition-colors"
+          >
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-slate-800 truncate">{{ l.producto_nombre }}</p>
+              <p class="text-xs text-slate-500 truncate">
+                Lote {{ l.numero_lote }} · {{ l.cantidad_actual }} {{ l.unidad_medida || 'u.' }}
+              </p>
+            </div>
+            <div class="text-right flex-shrink-0">
+              <span class="text-xs font-semibold px-2 py-1 rounded-full bg-rose-100 text-rose-700">
+                Vencido hace {{ Math.abs(l.dias_restantes) }} días
+              </span>
+              <p class="text-xs text-slate-500 mt-1">{{ formatFecha(l.fecha_vencimiento) }}</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+
       <!-- Accesos rápidos -->
       <div>
         <h2 class="text-sm font-semibold text-slate-700 uppercase tracking-wider mb-3">Acciones rápidas</h2>
@@ -98,12 +245,28 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { Package, Clock, AlertCircle, Loader2, ArrowLeftRight, Boxes, FileBarChart } from 'lucide-vue-next'
+import {
+  Package, Clock, AlertCircle, Loader2, ArrowLeftRight, Boxes,
+  FileBarChart, CheckCircle2, AlertTriangle
+} from 'lucide-vue-next'
 import { useInventoryStore } from '@/stores/inventoryStore'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import api from '@/api/axios'
 
 const store = useInventoryStore()
 const totalProductos = ref(0)
+
+const formatFecha = (fecha) => {
+  if (!fecha) return '—'
+  const [y, m, d] = fecha.split('-')
+  return `${d}/${m}/${y}`
+}
+
+const badgeVencimiento = (dias) => {
+  if (dias <= 7) return 'bg-rose-100 text-rose-700'
+  if (dias <= 15) return 'bg-amber-100 text-amber-700'
+  return 'bg-yellow-50 text-yellow-700'
+}
 
 const fetchTotalProductos = async () => {
   try {

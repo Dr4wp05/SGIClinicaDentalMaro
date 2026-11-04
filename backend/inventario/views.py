@@ -23,7 +23,7 @@ from .serializers import (
     ProductoSerializer, LoteSerializer, CategoriaSerializer,
     MovimientoInventarioSerializer, ProveedorSerializer, OrdenCompraSerializer,
     CustomTokenObtainPairSerializer, KitProcedimientoSerializer, KitDetalleSerializer,
-    VerifyOTPSerializer
+    VerifyOTPSerializer, AlertaVencimientoSerializer, AlertaStockCriticoSerializer
 )
 
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -406,16 +406,39 @@ class AlertaViewSet(viewsets.ViewSet):
     def resumen(self, request):
         hoy = timezone.now().date()
         limite = hoy + timezone.timedelta(days=30)
-        stock_critico_count = len(self._obtener_ids_stock_critico())
-        por_vencer_count = Lote.objects.filter(
-            fecha_vencimiento__gte=hoy, 
-            fecha_vencimiento__lte=limite
-        ).count()
+
+        # --- Stock crítico: productos cuyo stock total <= stock_minimo ---
+        ids_criticos = self._obtener_ids_stock_critico()
+        productos_criticos = Producto.objects.filter(id__in=ids_criticos).select_related(
+            'categoria', 'proveedor_habitual'
+        )
+        detalle_criticos = AlertaStockCriticoSerializer(productos_criticos, many=True).data
+
+        # --- Próximos a vencer: lotes con stock > 0 que expiran en <= 30 días ---
+        lotes_por_vencer = Lote.objects.filter(
+            fecha_vencimiento__gte=hoy,
+            fecha_vencimiento__lte=limite,
+            cantidad_actual__gt=0,
+            agotado=False,
+        ).select_related('producto', 'producto__categoria', 'producto__proveedor_habitual').order_by('fecha_vencimiento')
+        detalle_vencimientos = AlertaVencimientoSerializer(lotes_por_vencer, many=True).data
+
+        # --- Lotes ya vencidos pero con stock (alerta adicional) ---
+        lotes_vencidos = Lote.objects.filter(
+            fecha_vencimiento__lt=hoy,
+            cantidad_actual__gt=0,
+            agotado=False,
+        ).select_related('producto', 'producto__categoria', 'producto__proveedor_habitual').order_by('fecha_vencimiento')
+        detalle_vencidos = AlertaVencimientoSerializer(lotes_vencidos, many=True).data
 
         return Response({
-            "stock_critico": stock_critico_count,
-            "por_vencer": por_vencer_count,
-            "total_alertas": stock_critico_count + por_vencer_count
+            "stock_critico": len(detalle_criticos),
+            "por_vencer": len(detalle_vencimientos),
+            "vencidos": len(detalle_vencidos),
+            "total_alertas": len(detalle_criticos) + len(detalle_vencimientos) + len(detalle_vencidos),
+            "detalle_stock_critico": detalle_criticos,
+            "detalle_por_vencer": detalle_vencimientos,
+            "detalle_vencidos": detalle_vencidos,
         })
 
 class ReportesViewSet(viewsets.ViewSet):

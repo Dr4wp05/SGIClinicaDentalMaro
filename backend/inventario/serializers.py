@@ -53,6 +53,53 @@ class LoteSerializer(serializers.ModelSerializer):
         model = Lote
         fields = '__all__'
 
+
+class AlertaVencimientoSerializer(serializers.ModelSerializer):
+    """Serializer enriquecido para el panel de alertas del Dashboard."""
+    producto_id = serializers.ReadOnlyField(source='producto.id')
+    producto_nombre = serializers.ReadOnlyField(source='producto.nombre')
+    categoria_nombre = serializers.ReadOnlyField(source='producto.categoria.nombre')
+    proveedor_nombre = serializers.ReadOnlyField(source='producto.proveedor_habitual.nombre_fantasia')
+    unidad_medida = serializers.ReadOnlyField(source='producto.unidad_medida')
+    dias_restantes = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Lote
+        fields = [
+            'id', 'numero_lote', 'fecha_vencimiento', 'cantidad_actual',
+            'costo_unitario', 'producto_id', 'producto_nombre',
+            'categoria_nombre', 'proveedor_nombre', 'unidad_medida',
+            'dias_restantes',
+        ]
+
+    def get_dias_restantes(self, obj):
+        from django.utils import timezone
+        if not obj.fecha_vencimiento:
+            return None
+        return (obj.fecha_vencimiento - timezone.now().date()).days
+
+
+class AlertaStockCriticoSerializer(serializers.ModelSerializer):
+    """Serializer enriquecido para productos bajo stock mínimo."""
+    categoria_nombre = serializers.ReadOnlyField(source='categoria.nombre')
+    proveedor_nombre = serializers.ReadOnlyField(source='proveedor_habitual.nombre_fantasia')
+    stock_total = serializers.SerializerMethodField()
+    faltante = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Producto
+        fields = [
+            'id', 'nombre', 'stock_minimo', 'unidad_medida',
+            'categoria_nombre', 'proveedor_nombre', 'stock_total', 'faltante',
+        ]
+
+    def get_stock_total(self, obj):
+        return obj.lotes.aggregate(total=Coalesce(Sum('cantidad_actual'), 0))['total']
+
+    def get_faltante(self, obj):
+        total = obj.lotes.aggregate(total=Coalesce(Sum('cantidad_actual'), 0))['total']
+        return max(obj.stock_minimo - total, 0)
+
 class ProductoSerializer(serializers.ModelSerializer):
     categoria_nombre = serializers.ReadOnlyField(source='categoria.nombre')
     proveedor_nombre = serializers.ReadOnlyField(source='proveedor_habitual.nombre_fantasia')
