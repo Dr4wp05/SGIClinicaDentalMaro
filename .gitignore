@@ -32,6 +32,16 @@ database/
 *.png
 
 # ==========================================
+# Documentación / Entregables Académicos
+# ==========================================
+EVA1*
+*.drawio
+*.puml
+*.plantuml
+diagramas/
+docs/diagramas/
+
+# ==========================================
 # Sistema Operativo y Editores
 # ==========================================
 .DS_Store
