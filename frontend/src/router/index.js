@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import DashboardView from '@/views/DashboardView.vue'
 import InsumosView from '@/views/InsumosView.vue'
+import MovimientosView from '@/views/MovimientosView.vue'
 import AuditoriaView from '@/views/AuditoriaView.vue'
 import OrdenesCompraView from '@/views/OrdenesCompraView.vue'
 import ReportesView from '@/views/ReportesView.vue'
@@ -35,6 +36,12 @@ const router = createRouter({
       path: '/insumos',
       name: 'insumos',
       component: InsumosView,
+      meta: { requiresAuth: true, roles: ['ADMINISTRADOR', 'BODEGA'] }
+    },
+    {
+      path: '/movimientos',
+      name: 'movimientos',
+      component: MovimientosView,
       meta: { requiresAuth: true, roles: ['ADMINISTRADOR', 'BODEGA'] }
     },
     {
