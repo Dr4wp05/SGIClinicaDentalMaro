@@ -3,8 +3,12 @@
 # ==========================================
 .env
 .env.*
-contraseñaAppGoogle.txt
+backend/.env
+backend/.env.*
 backend/config/contraAppGoogle.txt
+contraseñaAppGoogle.txt
+*.pem
+*.key
 
 # ==========================================
 # Python / Django (Backend)
