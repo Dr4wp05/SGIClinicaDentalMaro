@@ -9,7 +9,7 @@ import ProveedoresView from '@/views/ProveedoresView.vue'
 import KitsView from '@/views/KitsView.vue'
 import LoginView from '@/views/LoginView.vue'
 import CuentaView from '@/views/CuentaView.vue'
-import RecuperarView from '@/views/RecuperarView.vue'
+import RecuperarPasswordView from '@/views/RecuperarPasswordView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -23,7 +23,7 @@ const router = createRouter({
     {
       path: '/recuperar',
       name: 'recuperar',
-      component: RecuperarView,
+      component: RecuperarPasswordView,
       meta: { requiresAuth: false }
     },
     {

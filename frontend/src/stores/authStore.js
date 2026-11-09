@@ -13,6 +13,9 @@ export const useAuthStore = defineStore('auth', {
     pendingUsername: null,
     pendingEmailMasked: '',
     otpCooldown: 0,
+    // Estado del flujo de recuperación de contraseña
+    recoveryError: null,
+    recoveryLoading: false,
   }),
 
   getters: {
@@ -28,8 +31,8 @@ export const useAuthStore = defineStore('auth', {
       try {
         const response = await api.post('token/', { username, password })
 
-        // El backend ahora responde con otp_required en lugar de tokens
-        if (response.data.otp_required) {
+        // El backend responde con mfa_required (otp_required se mantiene por compatibilidad)
+        if (response.data.mfa_required || response.data.otp_required) {
           this.otpRequired = true
           this.pendingUsername = response.data.username
           this.pendingEmailMasked = response.data.email_masked || ''
@@ -103,6 +106,63 @@ export const useAuthStore = defineStore('auth', {
       this.pendingUsername = null
       this.pendingEmailMasked = ''
       this.error = null
+    },
+
+    // -----------------------------------------------------------------
+    // Recuperación de contraseña (wizard de 3 pasos)
+    // -----------------------------------------------------------------
+    _textoError(err, fallback) {
+      const data = err?.response?.data
+      if (!data) return fallback
+      const bruto = data.error || data.detail || data.non_field_errors
+      if (Array.isArray(bruto)) return bruto.join(' ')
+      return bruto || fallback
+    },
+
+    async solicitarRecuperacion(email) {
+      this.recoveryLoading = true
+      this.recoveryError = null
+      try {
+        const { data } = await api.post('auth/recuperar/solicitar/', { email })
+        return data.message || 'Si el correo está registrado, recibirás un código en breve.'
+      } catch (err) {
+        this.recoveryError = this._textoError(err, 'No se pudo enviar el código. Intenta nuevamente.')
+        return null
+      } finally {
+        this.recoveryLoading = false
+      }
+    },
+
+    async verificarRecuperacion(email, otp) {
+      this.recoveryLoading = true
+      this.recoveryError = null
+      try {
+        const { data } = await api.post('auth/recuperar/verificar/', { email, otp })
+        return data.reset_token || null
+      } catch (err) {
+        this.recoveryError = this._textoError(err, 'Código inválido o expirado.')
+        return null
+      } finally {
+        this.recoveryLoading = false
+      }
+    },
+
+    async restablecerPassword({ resetToken, password, passwordConfirm }) {
+      this.recoveryLoading = true
+      this.recoveryError = null
+      try {
+        const { data } = await api.post('auth/recuperar/restablecer/', {
+          reset_token: resetToken,
+          password,
+          password_confirm: passwordConfirm,
+        })
+        return data.message || 'Contraseña actualizada correctamente.'
+      } catch (err) {
+        this.recoveryError = this._textoError(err, 'No se pudo actualizar la contraseña.')
+        return null
+      } finally {
+        this.recoveryLoading = false
+      }
     },
 
     _guardarSesion(data) {

@@ -1,9 +1,10 @@
 from rest_framework import viewsets, status
 from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import IsAuthenticated, AllowAny, BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.exceptions import NotFound
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.utils import timezone
@@ -11,8 +12,14 @@ from django.db import transaction
 from django.db.models import Sum, F, ExpressionWrapper, DecimalField, Q
 from django.db.models.functions import Coalesce
 from django.contrib.auth.models import User
+from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
 from django.conf import settings
+from django.utils.crypto import get_random_string
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 import pandas as pd
 from django.http import HttpResponse
 from rest_framework.parsers import MultiPartParser, FormParser
@@ -26,6 +33,13 @@ from .serializers import (
     CustomTokenObtainPairSerializer, KitProcedimientoSerializer, KitDetalleSerializer,
     VerifyOTPSerializer, AlertaVencimientoSerializer, AlertaStockCriticoSerializer,
     RegistroAuditoriaSerializer
+)
+from .emails import enviar_otp_login, enviar_otp_recuperacion, enviar_bienvenida
+from .auth_serializers import (
+    RecuperarSolicitarSerializer,
+    RecuperarVerificarSerializer,
+    RecuperarRestablecerSerializer,
+    RegistroUsuarioSerializer,
 )
 
 class CustomTokenObtainPairView(TokenObtainPairView):
@@ -43,31 +57,20 @@ class CustomTokenObtainPairView(TokenObtainPairView):
         user = User.objects.get(username=username)
         otp = OTPCode.generar_para(user)
 
-        # Envío por correo
-        try:
-            send_mail(
-                subject='[Clínica Maró] Código de verificación',
-                message=(
-                    f"Hola {user.first_name or user.username},\n\n"
-                    f"Tu código de verificación es: {otp.codigo}\n\n"
-                    f"Este código expira en {OTPCode.MINUTOS_EXPIRACION} minutos. "
-                    f"Si no solicitaste este acceso, ignora este mensaje."
-                ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email] if user.email else [],
-                fail_silently=True,
-            )
-        except Exception as e:
-            print(f"[MFA] Error enviando OTP: {e}")
+        # Envío por correo con plantilla HTML corporativa
+        enviado = enviar_otp_login(user, otp.codigo)
 
         # En modo DEBUG, imprimir en consola para facilitar pruebas
         if settings.DEBUG:
-            print(f"[MFA] OTP para {user.username}: {otp.codigo}")
+            print(f"[MFA] OTP para {user.username}: {otp.codigo} (email enviado: {enviado})")
 
         return Response({
+            'mfa_required': True,
+            # Alias de compatibilidad con el frontend existente (authStore.otpRequired)
             'otp_required': True,
             'username': user.username,
             'email_masked': self._mask_email(user.email),
+            'email_enviado': enviado,
         }, status=status.HTTP_200_OK)
 
     @staticmethod
@@ -779,3 +782,226 @@ class KitProcedimientoViewSet(viewsets.ModelViewSet):
         except ValueError as e:
             # transaction.atomic() revertirá todos los cambios hechos en los lotes
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+# ---------------------------------------------------------------------------
+# PERMISOS ESPECÍFICOS DE ADMINISTRACIÓN
+# ---------------------------------------------------------------------------
+class EsAdministrador(BasePermission):
+    """Permite el acceso únicamente a usuarios con rol ADMINISTRADOR o superuser."""
+    message = 'Solo un administrador puede realizar esta acción.'
+
+    def has_permission(self, request, view):
+        if not (request.user and request.user.is_authenticated):
+            return False
+        if request.user.is_superuser:
+            return True
+        perfil = getattr(request.user, 'perfil', None)
+        return bool(perfil and perfil.rol == 'ADMINISTRADOR')
+
+
+# ---------------------------------------------------------------------------
+# RECUPERACIÓN DE CONTRASEÑA (Etapa 4.2)
+# ---------------------------------------------------------------------------
+class RecuperarSolicitarView(APIView):
+    """
+    Paso 1: recibe un email, genera un OTP y lo envía por correo.
+
+    Rate limiting por IP (5/hora). Respuesta SIEMPRE genérica para no filtrar
+    la existencia de cuentas (anti-enumeración).
+    """
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'recuperar_solicitar'
+
+    def post(self, request):
+        serializer = RecuperarSolicitarSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data['email'].strip()
+
+        usuario = User.objects.filter(email__iexact=email, is_active=True).first()
+        if usuario:
+            otp = OTPCode.generar_para(usuario)
+            enviado = enviar_otp_recuperacion(usuario, otp.codigo)
+            if settings.DEBUG:
+                print(f"[RECUPERACION] OTP para {usuario.username}: {otp.codigo} "
+                      f"(email enviado: {enviado})")
+
+        return Response({
+            'message': 'Si el correo está registrado, recibirás un código de recuperación en breve.'
+        }, status=status.HTTP_200_OK)
+
+
+class RecuperarVerificarView(APIView):
+    """
+    Paso 2: valida el OTP contra el último código vigente del usuario.
+    En caso de éxito devuelve un token temporal de restablecimiento.
+    """
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'recuperar_verificar'
+
+    def post(self, request):
+        serializer = RecuperarVerificarSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data['email'].strip()
+        codigo = serializer.validated_data['otp'].strip()
+
+        usuario = User.objects.filter(email__iexact=email, is_active=True).first()
+        if not usuario:
+            return Response({'error': 'Código inválido o expirado.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        # Código maestro SOLO en desarrollo (mismo criterio que el login MFA)
+        if settings.DEBUG and codigo == '123456':
+            uidb64 = urlsafe_base64_encode(force_bytes(usuario.pk))
+            token = default_token_generator.make_token(usuario)
+            return Response({
+                'message': 'Código verificado correctamente (modo desarrollo).',
+                'reset_token': f'{uidb64}.{token}',
+            }, status=status.HTTP_200_OK)
+
+        otp = OTPCode.objects.filter(user=usuario, usado=False).order_by('-creado_en').first()
+        if not otp:
+            return Response({'error': 'No hay un código vigente. Solicita uno nuevo.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        if otp.expira_en <= timezone.now():
+            otp.marcar_usado()
+            return Response({'error': 'El código ha expirado. Solicita uno nuevo.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        if otp.intentos >= OTPCode.MAX_INTENTOS:
+            otp.marcar_usado()
+            return Response({'error': 'Demasiados intentos fallidos. Solicita un nuevo código.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        if otp.codigo != codigo:
+            otp.intentos += 1
+            otp.save(update_fields=['intentos'])
+            restantes = OTPCode.MAX_INTENTOS - otp.intentos
+            return Response({'error': f'Código incorrecto. Intentos restantes: {restantes}.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        otp.marcar_usado()
+        uidb64 = urlsafe_base64_encode(force_bytes(usuario.pk))
+        token = default_token_generator.make_token(usuario)
+
+        return Response({
+            'message': 'Código verificado correctamente.',
+            'reset_token': f'{uidb64}.{token}',
+        }, status=status.HTTP_200_OK)
+
+
+class RecuperarRestablecerView(APIView):
+    """
+    Paso 3: recibe el token temporal y la nueva contraseña, y actualiza la cuenta.
+    El token de ``default_token_generator`` es de un solo uso (cambia al guardar).
+    """
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'recuperar_verificar'
+
+    def post(self, request):
+        serializer = RecuperarRestablecerSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        reset_token = serializer.validated_data['reset_token']
+        password = serializer.validated_data['password']
+
+        try:
+            uidb64, token = reset_token.split('.', 1)
+            uid = force_str(urlsafe_base64_decode(uidb64))
+            usuario = User.objects.get(pk=uid, is_active=True)
+        except (ValueError, TypeError, UnicodeDecodeError, User.DoesNotExist):
+            return Response({'error': 'Token de restablecimiento inválido.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        if not default_token_generator.check_token(usuario, token):
+            return Response({'error': 'El token ha expirado o ya fue utilizado. Solicita uno nuevo.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            validate_password(password, user=usuario)
+        except DjangoValidationError as exc:
+            return Response({'error': ' '.join(exc.messages)},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        usuario.set_password(password)
+        usuario.save(update_fields=['password'])
+        # Invalidar cualquier OTP pendiente del usuario
+        OTPCode.objects.filter(user=usuario, usado=False).update(usado=True)
+
+        return Response({
+            'message': 'Contraseña actualizada correctamente. Ya puedes iniciar sesión.'
+        }, status=status.HTTP_200_OK)
+
+
+# ---------------------------------------------------------------------------
+# ALTA DE USUARIOS INTERNOS (con contraseña autogenerada y correo de bienvenida)
+# ---------------------------------------------------------------------------
+class RegistrarUsuarioView(APIView):
+    """
+    Crea un usuario del personal. Si no se envía contraseña, se genera una
+    segura y se envía por correo junto con el mensaje de bienvenida.
+    Solo accesible para ADMINISTRADOR.
+    """
+    permission_classes = [IsAuthenticated, EsAdministrador]
+
+    @transaction.atomic
+    def post(self, request):
+        serializer = RegistroUsuarioSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        username = data['username'].strip()
+        email = data['email'].strip().lower()
+        rol = data.get('rol', 'ASISTENTE')
+
+        if User.objects.filter(username__iexact=username).exists():
+            return Response({'error': 'Ya existe un usuario con ese nombre de usuario.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if User.objects.filter(email__iexact=email).exists():
+            return Response({'error': 'Ya existe un usuario con ese correo electrónico.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
+        password_plana = (data.get('password') or '').strip()
+        password_generada = False
+        if not password_plana:
+            # Alfabeto sin caracteres ambiguos (0/O, 1/l/I)
+            password_plana = get_random_string(
+                12,
+                'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
+            )
+            password_generada = True
+
+        usuario = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password_plana,
+            first_name=data.get('first_name') or '',
+            last_name=data.get('last_name') or '',
+            is_active=True,
+        )
+
+        # Compatibilidad con señal automática o creación manual del perfil
+        perfil, _ = PerfilUsuario.objects.get_or_create(
+            user=usuario, defaults={'rol': rol}
+        )
+        if perfil.rol != rol:
+            perfil.rol = rol
+            perfil.save(update_fields=['rol'])
+
+        enviado = enviar_bienvenida(usuario, password_plana, rol=rol)
+
+        mensaje = 'Usuario creado correctamente.'
+        if not enviado:
+            mensaje += ' No se pudo enviar el correo de bienvenida (revisa la configuración SMTP).'
+
+        return Response({
+            'message': mensaje,
+            'username': usuario.username,
+            'email': usuario.email,
+            'rol': rol,
+            'password_generada': password_generada,
+            'email_enviado': enviado,
+        }, status=status.HTTP_201_CREATED)

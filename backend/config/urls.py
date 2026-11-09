@@ -19,7 +19,11 @@ from inventario.views import (
     CargaMasivaViewSet,
     KitProcedimientoViewSet,
     KitDetalleViewSet,
-    AuditoriaViewSet
+    AuditoriaViewSet,
+    RecuperarSolicitarView,
+    RecuperarVerificarView,
+    RecuperarRestablecerView,
+    RegistrarUsuarioView,
 )
 
 router = DefaultRouter()
@@ -45,6 +49,14 @@ urlpatterns = [
     path('api/token/', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/verify-otp/', VerifyOTPView.as_view(), name='token_verify_otp'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    # Alias semántico del paso 2 del login (mismo viewset que token/verify-otp/)
+    path('api/auth/verificar-mfa/', VerifyOTPView.as_view(), name='auth_verificar_mfa'),
+    # Recuperación de contraseña (wizard de 3 pasos)
+    path('api/auth/recuperar/solicitar/', RecuperarSolicitarView.as_view(), name='auth_recuperar_solicitar'),
+    path('api/auth/recuperar/verificar/', RecuperarVerificarView.as_view(), name='auth_recuperar_verificar'),
+    path('api/auth/recuperar/restablecer/', RecuperarRestablecerView.as_view(), name='auth_recuperar_restablecer'),
+    # Alta de usuarios internos (solo ADMINISTRADOR)
+    path('api/auth/usuarios/registrar/', RegistrarUsuarioView.as_view(), name='auth_registrar_usuario'),
     path('api/usuario-actual/', usuario_actual_view, name='usuario_actual'),
     path('api/kits/<int:kit_id>/', include(kit_detalle_router.urls)),
     path('api/', include(router.urls)),
