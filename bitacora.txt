@@ -230,4 +230,34 @@ Fecha: 2026-11-03
 2. INFRAESTRUCTURA LOCAL Y DESPLIEGUE
 - Actualización del Dockerfile del frontend para soportar dependencias nativas de escáner.
 - Reconstrucción limpia de los contenedores Docker (`maro_django`, `maro_frontend`, `maro_postgres`) validando la persistencia de volúmenes analíticos y de auditoría.
+=============================================================================
+SESIÓN: IMPLEMENTACIÓN DE FLUJOS SMTP, MFA Y RECUPERACIÓN DE CUENTA (RF/HU ETAPA 4)
+=============================================================================
+Commit: b589c48 - feat: implementar recuperación de contraseña y correos HTML con MFA
+
+1. Backend (Django / DRF):
+   - Creación de `backend/inventario/emails.py` con plantillas HTML corporativas para:
+     * Código OTP de login MFA (`enviar_otp_login`).
+     * Código OTP de recuperación de contraseña (`enviar_otp_recuperacion`).
+     * Credenciales y bienvenida para nuevos empleados (`enviar_bienvenida`).
+   - Creación de `backend/inventario/auth_serializers.py` para desacoplar serializadores de autenticación (`RecuperarSolicitarSerializer`, `RecuperarVerificarSerializer`, `RecuperarRestablecerSerializer`, `RegistroUsuarioSerializer`).
+   - Actualización de `backend/inventario/views.py`:
+     * `CustomTokenObtainPairView`: emisión del flag `mfa_required` (con alias `otp_required`) y despacho de correo HTML.
+     * `RecuperarSolicitarView`, `RecuperarVerificarView` y `RecuperarRestablecerView`: flujo en 3 pasos con `ScopedRateThrottle`, respuesta genérica anti-enumeración y token temporal vía `default_token_generator`.
+     * `RegistrarUsuarioView`: alta de personal restringida con permiso `EsAdministrador` y generación aleatoria de credenciales seguras.
+   - Modificación de `backend/config/settings.py`: cargador nativo de variables `.env` (`_cargar_env`), configuración SMTP dinámica y definición de `DEFAULT_THROTTLE_RATES`.
+   - Mapeo de rutas en `backend/config/urls.py` (`/api/auth/verificar-mfa/`, endpoints de recuperación y `/api/auth/usuarios/registrar/`).
+
+2. Frontend (Vue 3 / Pinia / Vue Router):
+   - Creación de `frontend/src/views/RecuperarPasswordView.vue`: asistente interactivo de 3 pasos (solicitud, validación OTP y restablecimiento).
+   - Actualización de `frontend/src/stores/authStore.js`: soporte de `mfa_required`, acciones asíncronas de recuperación y control de errores.
+   - Vinculación de la ruta pública `/recuperar` en `frontend/src/router/index.js`.
+
+3. Seguridad y Configuración:
+   - Refuerzo de `.gitignore` para bloquear rastreo de `backend/.env`, claves y certificados.
+   - Ejecución de chequeo de integridad (`python manage.py check`): 0 problemas identificados.
+
+4. Estado y Pendientes:
+   - Crear manualmente `backend/.env` con las credenciales de Gmail (App Password), omitido automáticamente por reglas de Git.
+   - Resolver conectividad de red del contenedor Docker (`Errno 101: Network is unreachable`) para permitir salida SMTP a Gmail.
 =============================================================================           
