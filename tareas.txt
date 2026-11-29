@@ -8,6 +8,22 @@ SISTEMA DE GESTIÓN DE INVENTARIO - CLÍNICA DENTAL MARÓ
 - Base de Datos: PostgreSQL 15.
 - Principio de Auditoría Inmutable: NINGÚN registro de `MovimientoInventario`, `Lote` o `LogSistema` debe eliminarse con `DELETE`. Siempre usar soft-delete, registros compensatorios o protección de inmutabilidad a nivel de modelo.
 
+#############################################################################
+# SIGUIENTE Y ÚNICO MÓDULO A ATACAR EN LA PRÓXIMA SESIÓN                     #
+#                                                                           #
+#   ETAPA 4.3 - CIERRE DE LA AUDITORÍA UNIFICADA (BACKEND)                  #
+#   * Verificar si existe `backend/inventario/audit.py` con el helper        #
+#     `registrar_log` y si está efectivamente cableado en las vistas.       #
+#   * Instrumentar eventos de autenticación (login OK, login fallido,        #
+#     logout, MFA verificado, recuperación de contraseña) en categoría       #
+#     AUTENTICACION sobre el modelo `RegistroAuditoria`.                     #
+#   * Instrumentar accesos a módulos y exportaciones (categoría MONITOREO).  #
+#   * Probar `GET /api/auditoria/` y `GET /api/auditoria/exportar/`          #
+#     respetando filtros y la inmutabilidad de los registros.                #
+#                                                                           #
+#   NO abrir Etapa 5 (Terraform, Nginx/SSL, .env.prod) hasta cerrar 4.3.    #
+#############################################################################
+
 -----------------------------------------------------------------------------
 ETAPA 3: Deuda Técnica, UX y Cumplimiento de Informe Oficial (COMPLETADA)
 -----------------------------------------------------------------------------
@@ -49,7 +65,7 @@ ETAPA 3: Deuda Técnica, UX y Cumplimiento de Informe Oficial (COMPLETADA)
 [x] Manejo de Códigos Duplicados: Captura de `IntegrityError` en backend para productos y proveedores, retornando respuestas HTTP 400 con mensajes legibles normalizados.
 
 -----------------------------------------------------------------------------
-ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (PENDIENTE)
+ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (EN CURSO - 4.1 y 4.2 COMPLETAS)
 -----------------------------------------------------------------------------
 
 4.1. Gestión de Cuenta de Usuario (Mi Cuenta)
@@ -65,21 +81,27 @@ ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (PENDIENTE)
 4.2. Rediseño del Login y Recuperación de Cuenta
 [x] Rediseño visual de `LoginView.vue` (estética moderna, coherente con la marca Maró).
 [x] Enlace "¿Olvidaste tu contraseña?" en el login.
-[ ] Flujo de recuperación de cuenta en 3 pasos:
+[x] Flujo de recuperación de cuenta en 3 pasos:
     1. Usuario ingresa email → backend valida y envía código OTP por correo.
     2. Usuario ingresa código OTP (reutiliza modelo `OTPCode` con expiración de 5 min).
     3. Usuario define nueva contraseña → backend valida y actualiza.
-[ ] Endpoints backend:
+[x] Endpoints backend:
     - `POST /api/auth/recuperar/solicitar/` → genera OTP y envía email.
     - `POST /api/auth/recuperar/verificar/` → valida OTP y devuelve token temporal de reset.
     - `POST /api/auth/recuperar/restablecer/` → cambia contraseña con token temporal.
-[ ] Configuración SMTP con Gmail:
+[x] Configuración SMTP con Gmail:
     - `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=True`.
     - Autenticación mediante **App Password** de Google (no contraseña normal).
     - Variables sensibles (`EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`) en `.env`.
     - Plantillas de correo HTML para OTP de login y OTP de recuperación.
-[ ] Rate limiting en endpoints de recuperación (evitar abuso / enumeración de emails).
-[ ] Respuesta genérica ("Si el correo existe, recibirás un código") para no filtrar existencia de cuentas.
+[x] Rate limiting en endpoints de recuperación (evitar abuso / enumeración de emails).
+[x] Respuesta genérica ("Si el correo existe, recibirás un código") para no filtrar existencia de cuentas.
+[x] Correos HTML / MFA / recuperación (commit b589c48) verificados de punta a punta.
+[x] Salida SMTP funcional desde el contenedor Docker (sesión 2026-11-29):
+    - Servicio `backend` con `dns` explícito e IPv6 deshabilitado en `docker-compose.yml`
+      (corrige `OSError: [Errno 101] Network is unreachable` hacia `smtp.gmail.com`).
+    - `settings.py`: TLS/SSL validados, credenciales normalizadas y `EMAIL_TIMEOUT` por entorno.
+    - Verificación: `docker compose exec backend python manage.py sendtestemail`.
 
 4.3. Auditoría Unificada (ex "Movimientos")
 [x] Renombrar vista `MovimientosView.vue` → `AuditoriaView.vue` y actualizar ruta/menú.
@@ -119,7 +141,7 @@ NOTAS PARA LA PRÓXIMA SESIÓN (ETAPA 4 - BACKEND)
     * backend/inventario/views.py
     * backend/config/settings.py
     * backend/config/urls.py
-- Credenciales SMTP actualmente hardcodeadas en `settings.py` deben moverse a `.env`.
+- [RESUELTO 2026-11-29] Credenciales SMTP movidas a `backend/.env` y cargadas por `_cargar_env()`.
 - Problema de permisos Docker: `sudo usermod -aG docker $USER` + `newgrp docker`.
 
 -----------------------------------------------------------------------------

@@ -125,17 +125,29 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # Configuración SMTP para envío de correos (Gmail + App Password).
-# Las credenciales viven EXCLUSIVAMENTE en backend/.env.
+# Las credenciales viven EXCLUSIVAMENTE en backend/.env, montado en /app/.env
+# y cargado por _cargar_env() al inicio de este archivo.
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com').strip()
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes')
 EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False').lower() in ('true', '1', 'yes')
-EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+# TLS (587 + STARTTLS) y SSL (465) son mutuamente excluyentes: si ambos son
+# True, Django lanza ValueError recién al enviar el primer correo.
+if EMAIL_USE_SSL:
+    EMAIL_USE_TLS = False
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '').strip()
 # Google muestra la App Password con espacios; se limpian de forma defensiva.
-EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '').replace(' ', '')
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER)
-EMAIL_TIMEOUT = 15
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '').replace(' ', '').strip()
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER).strip()
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '20'))
+
+# En desarrollo, si aún no existe backend/.env o faltan credenciales, se cae al
+# backend de consola: el OTP se imprime en `docker compose logs backend` en
+# lugar de romper el login MFA o el flujo de recuperación de contraseña.
+if DEBUG and (not EMAIL_HOST_USER or not EMAIL_HOST_PASSWORD):
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 # Configuración de CORS
 CORS_ALLOW_ALL_ORIGINS = True

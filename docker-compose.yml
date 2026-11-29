@@ -34,6 +34,22 @@ services:
       - DB_PASSWORD=${POSTGRES_PASSWORD:-maro_secure_password}
       - DB_HOST=db
       - DB_PORT=5432
+      # NOTA: las variables EMAIL_* NO se declaran aquí a propósito.
+      # Se leen desde ./backend/.env (montado en /app/.env) vía _cargar_env()
+      # en config/settings.py. Declararlas con valor vacío sobrescribiría el
+      # .env, porque _cargar_env usa os.environ.setdefault.
+    # Salida SMTP hacia smtp.gmail.com:587 desde el contenedor.
+    # 1) DNS explícito: resolución externa determinista (los nombres de
+    #    servicio como "db" siguen usando el DNS embebido de Docker).
+    # 2) IPv6 deshabilitado: el bridge no tiene ruta IPv6 y Gmail publica
+    #    registros AAAA, lo que producía
+    #    "OSError: [Errno 101] Network is unreachable".
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=1
+      - net.ipv6.conf.default.disable_ipv6=1
     depends_on:
       db:
         condition: service_healthy

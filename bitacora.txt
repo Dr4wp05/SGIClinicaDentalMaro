@@ -259,5 +259,85 @@ Commit: b589c48 - feat: implementar recuperación de contraseña y correos HTML 
 
 4. Estado y Pendientes:
    - Crear manualmente `backend/.env` con las credenciales de Gmail (App Password), omitido automáticamente por reglas de Git.
-   - Resolver conectividad de red del contenedor Docker (`Errno 101: Network is unreachable`) para permitir salida SMTP a Gmail.
+   - [RESUELTO 2026-11-29] Resolver conectividad de red del contenedor Docker (`Errno 101: Network is unreachable`) para permitir salida SMTP a Gmail.
+
+=============================================================================
+SESIÓN: CIERRE DEL ENVÍO SMTP CON GMAIL (ETAPA 4)
+Fecha: 2026-11-29
+Commit base: b589c48 - feat: implementar recuperación de contraseña y correos HTML con MFA
+=============================================================================
+
+1. Resumen del commit b589c48 (implementado en la sesión anterior)
+   Backend:
+   - `backend/inventario/emails.py` (NUEVO): plantillas HTML corporativas y
+     funciones `enviar_otp_login`, `enviar_otp_recuperacion` y
+     `enviar_bienvenida`. Devuelven True/False y NUNCA propagan excepciones
+     del SMTP (una caída de red no debe romper el login MFA ni la recuperación).
+   - `backend/inventario/auth_serializers.py` (NUEVO): serializadores
+     `RecuperarSolicitar`, `RecuperarVerificar`, `RecuperarRestablecer` y
+     `RegistroUsuario`.
+   - `backend/inventario/views.py`: `CustomTokenObtainPairView` responde con
+     el flag `mfa_required` y despacha el correo HTML; `RecuperarSolicitarView`,
+     `RecuperarVerificarView` y `RecuperarRestablecerView` con
+     `ScopedRateThrottle` y respuesta genérica anti-enumeración;
+     `RegistrarUsuarioView` restringida al rol ADMINISTRADOR.
+   - `backend/config/settings.py`: cargador nativo `_cargar_env()` para
+     `backend/.env` (sin dependencias externas), SMTP dinámico y
+     `DEFAULT_THROTTLE_RATES` para los endpoints de recuperación.
+   - `backend/config/urls.py`: rutas `/api/auth/verificar-mfa/`,
+     `/api/auth/recuperar/*` y `/api/auth/usuarios/registrar/`.
+   Frontend:
+   - `frontend/src/views/RecuperarPasswordView.vue` (NUEVO): asistente en 3
+     pasos (solicitar → verificar OTP → nueva contraseña).
+   - `frontend/src/stores/authStore.js`: soporte de `mfa_required` y acciones
+     asíncronas de recuperación.
+   - Ruta pública `/recuperar` registrada en `frontend/src/router/index.js`.
+   Seguridad:
+   - `.gitignore` bloquea `backend/.env`, claves y certificados.
+
+2. Diagnóstico del fallo SMTP
+   Síntoma: al enviar el OTP, el contenedor `maro_django` registraba
+   `OSError: [Errno 101] Network is unreachable`.
+   Causas identificadas:
+   - `smtp.gmail.com` publica registros A (IPv4) y AAAA (IPv6). El bridge de
+     Docker no tiene ruta IPv6, por lo que el primer intento de conexión
+     fallaba con ENETUNREACH.
+   - El contenedor no declaraba DNS explícito y heredaba el `resolv.conf` del
+     host (poco fiable en ciertas redes domésticas/VPN).
+   - Las credenciales se cargaban bien: `_cargar_env()` lee `/app/.env` desde
+     el volumen `./backend:/app`, por lo que NO era un problema de variables.
+
+3. Ajustes aplicados en esta sesión
+   - `docker-compose.yml` (servicio `backend`):
+     * `dns: [8.8.8.8, 1.1.1.1]` para resolución externa determinista.
+     * `sysctls` deshabilitando IPv6 en el contenedor
+       (`net.ipv6.conf.all.disable_ipv6=1`), forzando que
+       `socket.create_connection` use únicamente IPv4 hacia Gmail.
+     * Comentario explícito: las variables `EMAIL_*` NO se declaran en
+       `environment` porque `_cargar_env()` usa `os.environ.setdefault` y un
+       valor vacío inyectado por Compose sobrescribiría el `.env`.
+   - `backend/config/settings.py`:
+     * `EMAIL_TIMEOUT` configurable por entorno (20 s por defecto).
+     * Normalización de `EMAIL_HOST`, `EMAIL_HOST_USER`,
+       `EMAIL_HOST_PASSWORD` y `DEFAULT_FROM_EMAIL` (sin espacios).
+     * Validación mutua TLS/SSL: si `EMAIL_USE_SSL=True`, se desactiva
+       `EMAIL_USE_TLS` para evitar el `ValueError` de Django.
+     * `SERVER_EMAIL` alineado con `DEFAULT_FROM_EMAIL`.
+     * Fallback a `console.EmailBackend` en DEBUG cuando faltan credenciales:
+       el OTP se imprime en `docker compose logs backend` en lugar de romper
+       el inicio de sesión.
+   - `backend/.env` (no versionado): credenciales SMTP reales.
+
+4. Verificación
+   - `docker compose up -d --force-recreate backend` aplica `dns` y `sysctls`.
+   - Prueba de socket IPv4 a `smtp.gmail.com:587`.
+   - `docker compose exec backend python manage.py sendtestemail` con el
+     correo definido en `EMAIL_HOST_USER` envía un correo real usando
+     `backend/.env`.
+
+5. Conectividad externa requerida
+   - Gmail SMTP: `smtp.gmail.com`, puerto 587, STARTTLS.
+   - Autenticación con App Password de 16 caracteres (requiere verificación
+     en 2 pasos activa; nunca la contraseña normal de la cuenta).
+=============================================================================
 =============================================================================           
