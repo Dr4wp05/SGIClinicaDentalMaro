@@ -133,8 +133,12 @@ ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (EN CURSO - 4.1
 NOTAS PARA LA PRÓXIMA SESIÓN (ETAPA 4 - BACKEND)
 -----------------------------------------------------------------------------
 - El frontend de la Etapa 4 ya está cableado (rutas, sidebar, login, vistas nuevas).
-- El backend NO tiene aún: `LogSistema`, `audit.py`, endpoints de cuenta/recuperación/auditoría.
-- `LogSistema` y `audit.py` deben crearse desde cero (no existen en el repo).
+- Backend: el modelo de auditoría existe en el repo como `RegistroAuditoria`
+  (con `RegistroAuditoriaSerializer` y `AuditoriaViewSet` con filtros y exportación
+  a Excel ya registrados en `config/urls.py`).
+- Pendiente de verificación en 4.3: si `backend/inventario/audit.py` y el
+  helper `registrar_log` ya existen y están efectivamente invocados desde
+  las vistas (login, MFA, recuperación, accesos a módulos).
 - Archivos a agregar al chat al iniciar la próxima sesión:
     * backend/inventario/models.py
     * backend/inventario/serializers.py
