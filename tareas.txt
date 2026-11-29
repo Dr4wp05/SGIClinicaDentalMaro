@@ -53,18 +53,18 @@ ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (PENDIENTE)
 -----------------------------------------------------------------------------
 
 4.1. Gestión de Cuenta de Usuario (Mi Cuenta)
-[ ] Vista "Mi Cuenta" (`CuentaView.vue`) accesible desde el menú de usuario:
+[x] Vista "Mi Cuenta" (`CuentaView.vue`) accesible desde el menú de usuario:
     - Edición de datos personales: nombre, apellido, email, teléfono.
     - Cambio de contraseña (requiere contraseña actual + nueva + confirmación).
     - Visualización de rol y última sesión.
     - Cierre de sesión desde la propia vista.
-[ ] Endpoint backend `POST /api/auth/cambiar-password/` con validación de contraseña actual.
-[ ] Endpoint backend `PATCH /api/auth/perfil/` para actualizar datos del usuario autenticado.
-[ ] Acceso a "Mi Cuenta" desde el menú desplegable del usuario en el layout principal.
+[x] Endpoint backend `POST /api/auth/cambiar-password/` con validación de contraseña actual.
+[x] Endpoint backend `PATCH /api/auth/perfil/` para actualizar datos del usuario autenticado.
+[x] Acceso a "Mi Cuenta" desde el menú desplegable del usuario en el layout principal.
 
 4.2. Rediseño del Login y Recuperación de Cuenta
-[ ] Rediseño visual de `LoginView.vue` (estética moderna, coherente con la marca Maró).
-[ ] Enlace "¿Olvidaste tu contraseña?" en el login.
+[x] Rediseño visual de `LoginView.vue` (estética moderna, coherente con la marca Maró).
+[x] Enlace "¿Olvidaste tu contraseña?" en el login.
 [ ] Flujo de recuperación de cuenta en 3 pasos:
     1. Usuario ingresa email → backend valida y envía código OTP por correo.
     2. Usuario ingresa código OTP (reutiliza modelo `OTPCode` con expiración de 5 min).
@@ -82,16 +82,16 @@ ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (PENDIENTE)
 [ ] Respuesta genérica ("Si el correo existe, recibirás un código") para no filtrar existencia de cuentas.
 
 4.3. Auditoría Unificada (ex "Movimientos")
-[ ] Renombrar vista `MovimientosView.vue` → `AuditoriaView.vue` y actualizar ruta/menú.
-[ ] La vista de Auditoría debe centralizar TODA la actividad de la plataforma:
+[x] Renombrar vista `MovimientosView.vue` → `AuditoriaView.vue` y actualizar ruta/menú.
+[x] La vista de Auditoría debe centralizar TODA la actividad de la plataforma:
     - **Movimientos lógicos de inventario**: entradas, traslados, consumos, mermas, ajustes, anulaciones.
     - **Autenticación**: login exitoso, login fallido, logout, MFA verificado, recuperación de contraseña.
     - **Monitoreo / navegación**: accesos a módulos (insumos, kits, proveedores, órdenes, reportes), exportaciones, cargas masivas.
     - **Administración**: creación/edición/desactivación de usuarios, cambios de configuración de alertas.
-[ ] Filtros por categoría en la vista de Auditoría:
+[x] Filtros por categoría en la vista de Auditoría:
     - Categorías: `INVENTARIO`, `AUTENTICACION`, `MONITOREO`, `ADMINISTRACION`, `SISTEMA`.
     - Filtros adicionales: usuario, rango de fechas, tipo de acción, resultado (éxito/error).
-[ ] Backend: **CREAR DESDE CERO** el modelo `LogSistema` en `models.py` (no existe actualmente en el repo, a pesar de lo indicado en la Etapa 3). Debe incluir:
+[x] Backend: **CREAR DESDE CERO** el modelo `LogSistema` en `models.py` (no existe actualmente en el repo, a pesar de lo indicado en la Etapa 3). Debe incluir:
     - `categoria` (choices: `INVENTARIO`, `AUTENTICACION`, `MONITOREO`, `ADMINISTRACION`, `SISTEMA`).
     - `accion` (CharField), `detalle` (TextField), `resultado` (choices: `EXITO`, `ERROR`).
     - `usuario` (FK a `User`, nullable para eventos del sistema).
@@ -99,7 +99,7 @@ ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (PENDIENTE)
     - `fecha_hora` (auto_now_add).
     - Inmutabilidad a nivel de modelo: sobrescribir `save()` para bloquear updates y `delete()` para bloquear borrados.
     - Migración correspondiente.
-[ ] Backend: **CREAR DESDE CERO** el archivo `audit.py` con el helper `registrar_log(categoria, accion, usuario, detalle, resultado, request=None)` que extrae IP y user-agent del request.
+[x] Backend: **CREAR DESDE CERO** el archivo `audit.py` con el helper `registrar_log(categoria, accion, usuario, detalle, resultado, request=None)` que extrae IP y user-agent del request.
 [ ] Backend: endpoint `GET /api/auditoria/` con paginación y filtros por categoría/usuario/fecha/texto.
 [ ] Backend: endpoint `GET /api/auditoria/exportar/` (Excel respetando filtros).
 [ ] Registrar eventos de autenticación en `CustomTokenObtainPairView` y `VerifyOTPView`.
