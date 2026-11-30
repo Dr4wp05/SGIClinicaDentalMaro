@@ -65,7 +65,7 @@ ETAPA 3: Deuda Técnica, UX y Cumplimiento de Informe Oficial (COMPLETADA)
 [x] Manejo de Códigos Duplicados: Captura de `IntegrityError` en backend para productos y proveedores, retornando respuestas HTTP 400 con mensajes legibles normalizados.
 
 -----------------------------------------------------------------------------
-ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (EN CURSO - 4.1 y 4.2 COMPLETAS)
+ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (COMPLETADA - 4.1, 4.2 y 4.3)
 -----------------------------------------------------------------------------
 
 4.1. Gestión de Cuenta de Usuario (Mi Cuenta)
@@ -121,13 +121,14 @@ ETAPA 4: Cuenta de Usuario, Recuperación y Auditoría Unificada (EN CURSO - 4.1
     - `fecha_hora` (auto_now_add).
     - Inmutabilidad a nivel de modelo: sobrescribir `save()` para bloquear updates y `delete()` para bloquear borrados.
     - Migración correspondiente.
-[x] Backend: **CREAR DESDE CERO** el archivo `audit.py` con el helper `registrar_log(categoria, accion, usuario, detalle, resultado, request=None)` que extrae IP y user-agent del request.
-[ ] Backend: endpoint `GET /api/auditoria/` con paginación y filtros por categoría/usuario/fecha/texto.
-[ ] Backend: endpoint `GET /api/auditoria/exportar/` (Excel respetando filtros).
-[ ] Registrar eventos de autenticación en `CustomTokenObtainPairView` y `VerifyOTPView`.
-[ ] Registrar accesos a módulos mediante middleware o decorador reutilizable.
-[ ] Exportación a Excel respetando los filtros activos.
-[ ] Mantener inmutabilidad: los logs no se eliminan ni editan (solo lectura).
+[x] Backend: archivo `audit.py` con el helper `registrar_log(categoria, accion, usuario, detalle, resultado, request=None)` que extrae IP y user-agent del request (creado en la sesión 2026-11-29).
+[x] Backend: endpoint `GET /api/auditoria/` con paginación explícita (`AuditoriaPagination`, 50/pág.) y filtros por categoría, usuario, acción, resultado, rango de fechas y búsqueda de texto.
+[x] Backend: endpoint `GET /api/auditoria/exportar/` (Excel respetando los filtros activos).
+[x] Registrar eventos de autenticación en `CustomTokenObtainPairView` (login OK y fallido), `VerifyOTPView` (MFA OK y errores), endpoints de recuperación de contraseña y nuevo `LogoutView`.
+[x] Registrar accesos a módulos clave (Insumos, Proveedores, Kits Quirúrgicos, Órdenes de Compra) mediante el mixin reutilizable `AuditoriaAccesoMixin` (categoría `MONITOREO`).
+[x] Exportación de auditoría a Excel registrada como evento `MONITOREO`.
+[x] Mantener inmutabilidad: `RegistroAuditoria.save()` bloquea updates, `.delete()` bloquea borrados y el ViewSet es `ReadOnlyModelViewSet`.
+[x] Nuevo endpoint `POST /api/auth/logout/` (`LogoutView`) que deja constancia del cierre de sesión en categoría `AUTENTICACION`.
 
 -----------------------------------------------------------------------------
 NOTAS PARA LA PRÓXIMA SESIÓN (ETAPA 4 - BACKEND)
@@ -136,9 +137,9 @@ NOTAS PARA LA PRÓXIMA SESIÓN (ETAPA 4 - BACKEND)
 - Backend: el modelo de auditoría existe en el repo como `RegistroAuditoria`
   (con `RegistroAuditoriaSerializer` y `AuditoriaViewSet` con filtros y exportación
   a Excel ya registrados en `config/urls.py`).
-- Pendiente de verificación en 4.3: si `backend/inventario/audit.py` y el
-  helper `registrar_log` ya existen y están efectivamente invocados desde
-  las vistas (login, MFA, recuperación, accesos a módulos).
+- [RESUELTO 2026-11-29] `backend/inventario/audit.py` creado con `registrar_log`
+  y `AuditoriaAccesoMixin`, ya cableado en login, MFA, recuperación, logout,
+  exportación de auditoría y accesos a módulos clave.
 - Archivos a agregar al chat al iniciar la próxima sesión:
     * backend/inventario/models.py
     * backend/inventario/serializers.py
@@ -149,7 +150,7 @@ NOTAS PARA LA PRÓXIMA SESIÓN (ETAPA 4 - BACKEND)
 - Problema de permisos Docker: `sudo usermod -aG docker $USER` + `newgrp docker`.
 
 -----------------------------------------------------------------------------
-ETAPA 5: Infraestructura y Despliegue (AWS & Terraform) (PENDIENTE)
+ETAPA 5: Infraestructura y Despliegue (AWS & Terraform) (SIGUIENTE BLOQUE)
 -----------------------------------------------------------------------------
 [ ] Scripts Terraform (IaC): Archivos `.tf` para EC2, Security Groups, y RDS (PostgreSQL).
 [ ] Configuración Proxy Inverso: Nginx para SSL/HTTPS.

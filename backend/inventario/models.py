@@ -168,6 +168,21 @@ class RegistroAuditoria(models.Model):
     def __str__(self):
         return f"[{self.categoria}] {self.accion} - {self.resultado}"
 
+    # ----- INMUTABILIDAD A NIVEL DE MODELO -----
+    def save(self, *args, **kwargs):
+        """Bloquea modificaciones: la bitácora es append-only."""
+        if not self._state.adding:
+            raise ValueError(
+                'Los registros de auditoría son inmutables: no pueden modificarse.'
+            )
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        """Bloquea eliminaciones: la bitácora es append-only."""
+        raise ValueError(
+            'Los registros de auditoría son inmutables: no pueden eliminarse.'
+        )
+
 
 class OTPCode(models.Model):
     """

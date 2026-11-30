@@ -3,7 +3,10 @@ from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny, BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import (
+    NotFound, AuthenticationFailed, ValidationError as DRFValidationError,
+)
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -27,6 +30,7 @@ from .models import KitProcedimiento, KitDetalle, Lote, MovimientoInventario, Pe
 
 from .models import Producto, Lote, Categoria, MovimientoInventario, Proveedor, PerfilUsuario, OrdenCompra, RegistroAuditoria
 from .services.dolar import obtener_dolar_clp
+from .audit import registrar_log, AuditoriaAccesoMixin
 from .serializers import (
     ProductoSerializer, LoteSerializer, CategoriaSerializer,
     MovimientoInventarioSerializer, ProveedorSerializer, OrdenCompraSerializer,
@@ -51,9 +55,24 @@ class CustomTokenObtainPairView(TokenObtainPairView):
 
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        username = serializer.validated_data['username']
+        username_intento = (request.data.get('username') or '').strip()
 
+        try:
+            serializer.is_valid(raise_exception=True)
+        except (AuthenticationFailed, DRFValidationError):
+            # Login fallido: se audita con el usuario si existe en el sistema
+            usuario_fallido = User.objects.filter(username__iexact=username_intento).first()
+            registrar_log(
+                'AUTENTICACION',
+                'Inicio de sesión fallido',
+                usuario=usuario_fallido,
+                detalle=f'Credenciales inválidas para "{username_intento or "(vacío)"}".',
+                resultado='ERROR',
+                request=request,
+            )
+            raise
+
+        username = serializer.validated_data['username']
         user = User.objects.get(username=username)
         otp = OTPCode.generar_para(user)
 
@@ -63,6 +82,14 @@ class CustomTokenObtainPairView(TokenObtainPairView):
         # En modo DEBUG, imprimir en consola para facilitar pruebas
         if settings.DEBUG:
             print(f"[MFA] OTP para {user.username}: {otp.codigo} (email enviado: {enviado})")
+
+        registrar_log(
+            'AUTENTICACION',
+            'Credenciales válidas – OTP MFA despachado',
+            usuario=user,
+            detalle=f'Canal de envío: {"correo" if enviado else "consola/fallback"}.',
+            request=request,
+        )
 
         return Response({
             'mfa_required': True,
@@ -100,11 +127,25 @@ class VerifyOTPView(APIView):
         try:
             user = User.objects.get(username=username)
         except User.DoesNotExist:
+            registrar_log(
+                'AUTENTICACION',
+                'Verificación MFA fallida',
+                detalle=f'Usuario inexistente: "{username}".',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': 'Usuario no encontrado.'}, status=status.HTTP_400_BAD_REQUEST)
 
         # ⚠️ CÓDIGO MAESTRO SOLO PARA DESARROLLO (DEBUG=True).
         # En producción (DEBUG=False) esta rama se ignora por completo.
         if settings.DEBUG and codigo == '123456':
+            registrar_log(
+                'AUTENTICACION',
+                'Inicio de sesión exitoso (MFA verificado)',
+                usuario=user,
+                detalle='Verificación MFA vía código maestro de desarrollo.',
+                request=request,
+            )
             refresh = RefreshToken.for_user(user)
             perfil = getattr(user, 'perfil', None)
             return Response({
@@ -122,16 +163,40 @@ class VerifyOTPView(APIView):
 
         otp = OTPCode.objects.filter(user=user, usado=False).order_by('-creado_en').first()
         if not otp:
+            registrar_log(
+                'AUTENTICACION',
+                'Verificación MFA fallida',
+                usuario=user,
+                detalle='No hay un OTP vigente para el usuario.',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': 'No hay un código vigente. Inicia sesión nuevamente.'},
                             status=status.HTTP_400_BAD_REQUEST)
 
         if otp.expira_en <= timezone.now():
             otp.marcar_usado()
+            registrar_log(
+                'AUTENTICACION',
+                'Verificación MFA fallida',
+                usuario=user,
+                detalle='El código OTP ha expirado.',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': 'El código ha expirado. Solicita uno nuevo.'},
                             status=status.HTTP_400_BAD_REQUEST)
 
         if otp.intentos >= OTPCode.MAX_INTENTOS:
             otp.marcar_usado()
+            registrar_log(
+                'AUTENTICACION',
+                'Verificación MFA fallida',
+                usuario=user,
+                detalle='Superado el máximo de intentos permitidos.',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': 'Demasiados intentos fallidos. Inicia sesión nuevamente.'},
                             status=status.HTTP_400_BAD_REQUEST)
 
@@ -139,11 +204,26 @@ class VerifyOTPView(APIView):
             otp.intentos += 1
             otp.save(update_fields=['intentos'])
             restantes = OTPCode.MAX_INTENTOS - otp.intentos
+            registrar_log(
+                'AUTENTICACION',
+                'Verificación MFA fallida',
+                usuario=user,
+                detalle=f'Código incorrecto. Intentos restantes: {restantes}.',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': f'Código incorrecto. Intentos restantes: {restantes}.'},
                             status=status.HTTP_400_BAD_REQUEST)
 
         # OTP válido → emitir tokens
         otp.marcar_usado()
+        registrar_log(
+            'AUTENTICACION',
+            'Inicio de sesión exitoso (MFA verificado)',
+            usuario=user,
+            detalle='OTP validado correctamente; tokens JWT emitidos.',
+            request=request,
+        )
         refresh = RefreshToken.for_user(user)
         perfil = getattr(user, 'perfil', None)
         return Response({
@@ -159,6 +239,26 @@ class VerifyOTPView(APIView):
             }
         }, status=status.HTTP_200_OK)
 
+
+class LogoutView(APIView):
+    """
+    Cierre de sesión explícito. SimpleJWT no invalida tokens en servidor,
+    por lo que el frontend debe descartar su par JWT; aquí solo dejamos
+    constancia del evento en la bitácora de auditoría.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        registrar_log(
+            'AUTENTICACION',
+            'Cierre de sesión',
+            usuario=request.user,
+            detalle='Logout solicitado desde la aplicación.',
+            request=request,
+        )
+        return Response({'message': 'Sesión cerrada correctamente.'}, status=status.HTTP_200_OK)
+
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def usuario_actual_view(request):
@@ -173,7 +273,8 @@ def usuario_actual_view(request):
         'rol': perfil.rol if perfil else 'ASISTENTE'
     })
 
-class ProductoViewSet(viewsets.ModelViewSet):
+class ProductoViewSet(AuditoriaAccesoMixin, viewsets.ModelViewSet):
+    modulo_auditoria = 'Insumos'
     queryset = Producto.objects.filter(activo=True)
     serializer_class = ProductoSerializer
 
@@ -185,7 +286,8 @@ class CategoriaViewSet(viewsets.ModelViewSet):
     queryset = Categoria.objects.all()
     serializer_class = CategoriaSerializer
 
-class ProveedorViewSet(viewsets.ModelViewSet):
+class ProveedorViewSet(AuditoriaAccesoMixin, viewsets.ModelViewSet):
+    modulo_auditoria = 'Proveedores'
     queryset = Proveedor.objects.all()
     serializer_class = ProveedorSerializer
 
@@ -250,7 +352,8 @@ class MovimientoViewSet(viewsets.ModelViewSet):
             serializer = self.get_serializer(movimiento)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
-class OrdenCompraViewSet(viewsets.ModelViewSet):
+class OrdenCompraViewSet(AuditoriaAccesoMixin, viewsets.ModelViewSet):
+    modulo_auditoria = 'Órdenes de Compra'
     queryset = OrdenCompra.objects.all().order_by('-fecha_creacion')
     serializer_class = OrdenCompraSerializer
 
@@ -637,13 +740,20 @@ class CargaMasivaViewSet(viewsets.ViewSet):
 
         return response
 
+class AuditoriaPagination(PageNumberPagination):
+    page_size = 50
+    page_size_query_param = 'page_size'
+    max_page_size = 200
+
+
 class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
     """
-    Bitácora de auditoría del sistema. Solo lectura.
-    Soporta filtros: search, categoria, resultado, desde, hasta.
+    Bitácora de auditoría del sistema. Solo lectura (sin create/update/destroy).
+    Soporta filtros: search, categoria, resultado, usuario, accion, desde, hasta.
     """
     serializer_class = RegistroAuditoriaSerializer
     permission_classes = [IsAuthenticated]
+    pagination_class = AuditoriaPagination
 
     def get_queryset(self):
         qs = RegistroAuditoria.objects.select_related('usuario', 'usuario__perfil')
@@ -663,6 +773,14 @@ class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
         if categoria:
             qs = qs.filter(categoria=categoria)
 
+        usuario_id = self.request.query_params.get('usuario')
+        if usuario_id:
+            qs = qs.filter(usuario_id=usuario_id)
+
+        accion = self.request.query_params.get('accion')
+        if accion:
+            qs = qs.filter(accion__icontains=accion)
+
         resultado = self.request.query_params.get('resultado')
         if resultado:
             qs = qs.filter(resultado=resultado)
@@ -680,6 +798,13 @@ class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=False, methods=['get'], url_path='exportar')
     def exportar(self, request):
         qs = self.get_queryset()
+        registrar_log(
+            'MONITOREO',
+            'Exportación de auditoría',
+            usuario=request.user,
+            detalle=f'Registros exportados a Excel: {qs.count()}.',
+            request=request,
+        )
         data = [{
             'Fecha y Hora': r.fecha_hora.strftime('%d/%m/%Y %H:%M:%S'),
             'Categoría': r.get_categoria_display(),
@@ -721,7 +846,8 @@ class KitDetalleViewSet(viewsets.ModelViewSet):
         serializer.save(kit=kit)
 
 
-class KitProcedimientoViewSet(viewsets.ModelViewSet):
+class KitProcedimientoViewSet(AuditoriaAccesoMixin, viewsets.ModelViewSet):
+    modulo_auditoria = 'Kits Quirúrgicos'
     queryset = KitProcedimiento.objects.all().order_by('nombre')
     serializer_class = KitProcedimientoSerializer
 
@@ -826,6 +952,21 @@ class RecuperarSolicitarView(APIView):
             if settings.DEBUG:
                 print(f"[RECUPERACION] OTP para {usuario.username}: {otp.codigo} "
                       f"(email enviado: {enviado})")
+            registrar_log(
+                'AUTENTICACION',
+                'Solicitud de recuperación de contraseña',
+                usuario=usuario,
+                detalle=f'OTP despachado a {email} (email enviado: {enviado}).',
+                request=request,
+            )
+        else:
+            registrar_log(
+                'AUTENTICACION',
+                'Solicitud de recuperación para correo no registrado',
+                detalle=f'Email no asociado a una cuenta activa: {email}.',
+                resultado='ERROR',
+                request=request,
+            )
 
         return Response({
             'message': 'Si el correo está registrado, recibirás un código de recuperación en breve.'
@@ -849,11 +990,25 @@ class RecuperarVerificarView(APIView):
 
         usuario = User.objects.filter(email__iexact=email, is_active=True).first()
         if not usuario:
+            registrar_log(
+                'AUTENTICACION',
+                'Verificación OTP de recuperación fallida',
+                detalle=f'Correo no asociado a una cuenta activa: {email}.',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': 'Código inválido o expirado.'},
                             status=status.HTTP_400_BAD_REQUEST)
 
         # Código maestro SOLO en desarrollo (mismo criterio que el login MFA)
         if settings.DEBUG and codigo == '123456':
+            registrar_log(
+                'AUTENTICACION',
+                'OTP de recuperación verificado (modo desarrollo)',
+                usuario=usuario,
+                detalle='Validación vía código maestro de desarrollo.',
+                request=request,
+            )
             uidb64 = urlsafe_base64_encode(force_bytes(usuario.pk))
             token = default_token_generator.make_token(usuario)
             return Response({
@@ -863,16 +1018,40 @@ class RecuperarVerificarView(APIView):
 
         otp = OTPCode.objects.filter(user=usuario, usado=False).order_by('-creado_en').first()
         if not otp:
+            registrar_log(
+                'AUTENTICACION',
+                'Verificación OTP de recuperación fallida',
+                usuario=usuario,
+                detalle='No hay un OTP vigente para el usuario.',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': 'No hay un código vigente. Solicita uno nuevo.'},
                             status=status.HTTP_400_BAD_REQUEST)
 
         if otp.expira_en <= timezone.now():
             otp.marcar_usado()
+            registrar_log(
+                'AUTENTICACION',
+                'Verificación OTP de recuperación fallida',
+                usuario=usuario,
+                detalle='El código OTP ha expirado.',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': 'El código ha expirado. Solicita uno nuevo.'},
                             status=status.HTTP_400_BAD_REQUEST)
 
         if otp.intentos >= OTPCode.MAX_INTENTOS:
             otp.marcar_usado()
+            registrar_log(
+                'AUTENTICACION',
+                'Verificación OTP de recuperación fallida',
+                usuario=usuario,
+                detalle='Superado el máximo de intentos permitidos.',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': 'Demasiados intentos fallidos. Solicita un nuevo código.'},
                             status=status.HTTP_400_BAD_REQUEST)
 
@@ -880,10 +1059,25 @@ class RecuperarVerificarView(APIView):
             otp.intentos += 1
             otp.save(update_fields=['intentos'])
             restantes = OTPCode.MAX_INTENTOS - otp.intentos
+            registrar_log(
+                'AUTENTICACION',
+                'Verificación OTP de recuperación fallida',
+                usuario=usuario,
+                detalle=f'Código incorrecto. Intentos restantes: {restantes}.',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': f'Código incorrecto. Intentos restantes: {restantes}.'},
                             status=status.HTTP_400_BAD_REQUEST)
 
         otp.marcar_usado()
+        registrar_log(
+            'AUTENTICACION',
+            'OTP de recuperación verificado',
+            usuario=usuario,
+            detalle='Token temporal de restablecimiento emitido.',
+            request=request,
+        )
         uidb64 = urlsafe_base64_encode(force_bytes(usuario.pk))
         token = default_token_generator.make_token(usuario)
 
@@ -913,16 +1107,39 @@ class RecuperarRestablecerView(APIView):
             uid = force_str(urlsafe_base64_decode(uidb64))
             usuario = User.objects.get(pk=uid, is_active=True)
         except (ValueError, TypeError, UnicodeDecodeError, User.DoesNotExist):
+            registrar_log(
+                'AUTENTICACION',
+                'Restablecimiento de contraseña fallido',
+                detalle='Token de restablecimiento inválido o corrupto.',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': 'Token de restablecimiento inválido.'},
                             status=status.HTTP_400_BAD_REQUEST)
 
         if not default_token_generator.check_token(usuario, token):
+            registrar_log(
+                'AUTENTICACION',
+                'Restablecimiento de contraseña fallido',
+                usuario=usuario,
+                detalle='El token ha expirado o ya fue utilizado.',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': 'El token ha expirado o ya fue utilizado. Solicita uno nuevo.'},
                             status=status.HTTP_400_BAD_REQUEST)
 
         try:
             validate_password(password, user=usuario)
         except DjangoValidationError as exc:
+            registrar_log(
+                'AUTENTICACION',
+                'Restablecimiento de contraseña fallido',
+                usuario=usuario,
+                detalle=f'Contraseña rechazada por validadores: {" ".join(exc.messages)}',
+                resultado='ERROR',
+                request=request,
+            )
             return Response({'error': ' '.join(exc.messages)},
                             status=status.HTTP_400_BAD_REQUEST)
 
@@ -930,6 +1147,14 @@ class RecuperarRestablecerView(APIView):
         usuario.save(update_fields=['password'])
         # Invalidar cualquier OTP pendiente del usuario
         OTPCode.objects.filter(user=usuario, usado=False).update(usado=True)
+
+        registrar_log(
+            'AUTENTICACION',
+            'Contraseña restablecida',
+            usuario=usuario,
+            detalle='Restablecimiento completado vía OTP de recuperación.',
+            request=request,
+        )
 
         return Response({
             'message': 'Contraseña actualizada correctamente. Ya puedes iniciar sesión.'

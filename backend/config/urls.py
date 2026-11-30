@@ -24,6 +24,7 @@ from inventario.views import (
     RecuperarVerificarView,
     RecuperarRestablecerView,
     RegistrarUsuarioView,
+    LogoutView,
 )
 
 router = DefaultRouter()
@@ -57,6 +58,8 @@ urlpatterns = [
     path('api/auth/recuperar/restablecer/', RecuperarRestablecerView.as_view(), name='auth_recuperar_restablecer'),
     # Alta de usuarios internos (solo ADMINISTRADOR)
     path('api/auth/usuarios/registrar/', RegistrarUsuarioView.as_view(), name='auth_registrar_usuario'),
+    # Cierre de sesión con constancia en auditoría
+    path('api/auth/logout/', LogoutView.as_view(), name='auth_logout'),
     path('api/usuario-actual/', usuario_actual_view, name='usuario_actual'),
     path('api/kits/<int:kit_id>/', include(kit_detalle_router.urls)),
     path('api/', include(router.urls)),
