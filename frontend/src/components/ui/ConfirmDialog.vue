@@ -1,14 +1,15 @@
 <template>
   <Teleport to="body">
+    <Transition name="modal">
     <div
       v-if="state.visible"
-      class="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in"
+      class="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-ink-950/50"
       @click.self="responder(false)"
     >
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-slide-up">
+      <div class="modal-panel bg-white/95 border border-white/80 rounded-[28px] shadow-2xl w-full max-w-md p-6">
         <div class="flex items-start gap-4">
           <div
-            class="flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center"
+            class="flex-shrink-0 w-11 h-11 rounded-2xl flex items-center justify-center"
             :class="state.variante === 'danger' ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-sky-50 text-sky-600 border border-sky-100'"
           >
             <AlertTriangle v-if="state.variante === 'danger'" class="w-5 h-5" />
@@ -34,6 +35,7 @@
         </div>
       </div>
     </div>
+    </Transition>
   </Teleport>
 </template>
 

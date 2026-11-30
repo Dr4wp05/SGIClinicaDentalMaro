@@ -1,120 +1,132 @@
 <template>
-  <div class="p-6 md:p-8 max-w-7xl mx-auto space-y-8 bg-slate-50 min-h-screen w-full">
-    <div>
-      <h1 class="page-title">Panel BI · Inteligencia de Negocio</h1>
-      <p class="page-subtitle">Métricas financieras, evolución del inventario y cotización del dólar</p>
-    </div>
-
-    <!-- Carga inicial -->
-    <div v-if="store.loading" class="flex items-center justify-center gap-3 py-12 text-slate-500 text-sm">
-      <Loader2 class="w-4 h-4 animate-spin" />
-      Cargando reporte de inventario...
-    </div>
-
-    <template v-else>
-      <!-- KPIs Financieros + Dólar -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div class="card p-6 space-y-2">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Capital Inmovilizado</p>
-            <div class="icon-box bg-sky-50 text-sky-600 w-9 h-9">
-              <Wallet class="w-4 h-4" />
-            </div>
-          </div>
-          <p class="text-3xl font-bold text-slate-900">${{ formatoMoneda(store.reporteFinanciero.capital_inmovilizado) }}</p>
-          <p class="text-xs text-slate-400">Valor actual en bodega sobre {{ store.reporteFinanciero.total_lotes_activos }} lotes activos</p>
-        </div>
-
-        <div class="card p-6 space-y-2">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pérdidas por Merma</p>
-            <div class="icon-box bg-rose-50 text-rose-600 w-9 h-9">
-              <TrendingDown class="w-4 h-4" />
-            </div>
-          </div>
-          <p class="text-3xl font-bold text-rose-600">${{ formatoMoneda(store.reporteFinanciero.perdida_mermas) }}</p>
-          <p class="text-xs text-slate-400">Costo total por desperdicios y vencimientos</p>
-        </div>
-
-        <div class="card p-6 space-y-2">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Eficiencia de Inventario</p>
-            <div class="icon-box bg-emerald-50 text-emerald-600 w-9 h-9">
-              <TrendingUp class="w-4 h-4" />
-            </div>
-          </div>
-          <p class="text-3xl font-bold text-emerald-600">{{ calcularEficiencia }}%</p>
-          <p class="text-xs text-slate-400">Relación de capital activo vs pérdidas acumuladas</p>
-        </div>
-
-        <div class="card p-6 space-y-2">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Dólar Observado</p>
-            <div class="icon-box bg-sky-50 text-sky-600 w-9 h-9">
-              <DollarSign class="w-4 h-4" />
-            </div>
-          </div>
-          <p class="text-3xl font-bold text-slate-900">${{ formatoMoneda(store.dolar.valor) }}</p>
-          <p class="text-xs text-slate-400">
-            <span v-if="store.dolar.fecha">Actualizado: {{ formatoFecha(store.dolar.fecha) }}</span>
-            <span v-else>Cargando cotización...</span>
-          </p>
-          <p class="text-xs text-slate-500 pt-1 border-t border-slate-100">
-            Capital ≈ <span class="font-semibold text-slate-700">US$ {{ formatoMoneda(equivalenteUSD) }}</span>
-          </p>
-        </div>
+  <div class="p-5 md:p-7 max-w-[1500px] mx-auto space-y-5 w-full">
+    <header class="flex flex-wrap items-end justify-between gap-4 pt-1">
+      <div>
+        <h1 class="page-title">Panel BI</h1>
+        <p class="page-subtitle">Métricas financieras, evolución del inventario y cotización del dólar</p>
       </div>
+      <button type="button" class="chip hover:bg-white/90 transition-colors cursor-pointer" :disabled="cargando" @click="cargar(true)">
+        <RefreshCw class="w-3.5 h-3.5" :class="cargando ? 'animate-spin' : ''" />
+        {{ cargando ? 'Actualizando…' : 'Actualizar datos' }}
+      </button>
+    </header>
 
-      <!-- Gráficos BI -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="card p-6">
-          <h2 class="font-bold text-slate-800 text-base mb-4">Evolución de Consumos y Mermas (6 meses)</h2>
-          <div class="h-64">
-            <Line v-if="chartConsumosData" :data="chartConsumosData" :options="chartOptions" />
+    <!-- KPIs Financieros + Dólar -->
+    <section v-if="!hayDatos" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+      <div v-for="n in 4" :key="n" class="skeleton !rounded-3xl h-[150px]"></div>
+    </section>
+    <section v-else :key="`kpi-${version}`" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 stagger">
+      <StatCard
+        titulo="Capital inmovilizado"
+        :descripcion="`Valor en bodega · ${store.reporteFinanciero.total_lotes_activos || 0} lotes activos`"
+        :valor="Number(store.reporteFinanciero.capital_inmovilizado) || 0"
+        prefijo="$"
+        :icono="Wallet"
+        :serie="store.evolucionBI.entradas?.valores"
+        destacada
+      />
+      <StatCard
+        titulo="Pérdidas por merma"
+        descripcion="Desperdicios y vencimientos"
+        :valor="Number(store.reporteFinanciero.perdida_mermas) || 0"
+        prefijo="$"
+        :icono="TrendingDown"
+        tono="rose"
+        :serie="store.evolucionBI.mermas?.valores"
+      />
+      <StatCard
+        titulo="Eficiencia de inventario"
+        descripcion="Capital activo vs pérdidas"
+        :valor="eficiencia"
+        :decimales="1"
+        sufijo="%"
+        :icono="TrendingUp"
+        tono="emerald"
+        :etiqueta="eficiencia >= 95 ? 'óptima' : eficiencia >= 85 ? 'buena' : 'revisar'"
+      />
+      <StatCard
+        titulo="Dólar observado"
+        :descripcion="store.dolar.fecha ? `Al ${formatoFecha(store.dolar.fecha)} · capital ≈ US$ ${equivalenteUSD.toLocaleString('es-CL')}` : 'Cargando cotización…'"
+        :valor="Number(store.dolar.valor) || 0"
+        :decimales="2"
+        prefijo="$"
+        :icono="DollarSign"
+        tono="violet"
+        etiqueta="USD/CLP"
+      />
+    </section>
+
+    <!-- Gráficos -->
+    <section class="grid grid-cols-1 xl:grid-cols-5 gap-5">
+      <article class="card p-6 xl:col-span-3">
+        <header class="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Evolución de consumos y mermas</h2>
+            <p class="text-[11px] text-slate-500">Últimos 6 meses · valor en $</p>
           </div>
+          <span class="badge-info">6 meses</span>
+        </header>
+        <div class="h-72 relative">
+          <Transition name="fade" mode="out-in">
+            <div v-if="!chartConsumosData" key="sk" class="skeleton absolute inset-0"></div>
+            <Line v-else :key="`l-${version}`" :data="chartConsumosData" :options="opcionesLinea" />
+          </Transition>
         </div>
+      </article>
 
-        <div class="card p-6">
-          <h2 class="font-bold text-slate-800 text-base mb-4">Valor del Inventario por Categoría</h2>
-          <div class="h-64">
-            <Doughnut v-if="chartCategoriasData" :data="chartCategoriasData" :options="chartDoughnutOptions" />
-          </div>
+      <article class="card p-6 xl:col-span-2">
+        <header class="mb-4">
+          <h2 class="text-sm font-bold text-slate-900">Valor del inventario por categoría</h2>
+          <p class="text-[11px] text-slate-500">Distribución del capital en bodega</p>
+        </header>
+        <div class="h-72 relative">
+          <Transition name="fade" mode="out-in">
+            <div v-if="!chartCategoriasData" key="sk" class="skeleton absolute inset-0 !rounded-full mx-auto aspect-square"></div>
+            <div v-else :key="`d-${version}`" class="relative h-full">
+              <Doughnut :data="chartCategoriasData" :options="opcionesDona" />
+              <!-- Total en el centro de la dona -->
+              <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pb-10">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Total</span>
+                <span class="text-lg font-bold text-slate-900 tabular-nums">${{ totalCategorias.toLocaleString('es-CL') }}</span>
+              </div>
+            </div>
+          </Transition>
         </div>
+      </article>
+    </section>
+
+    <article class="card p-6">
+      <header class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Entradas vs consumos vs mermas</h2>
+          <p class="text-[11px] text-slate-500">Flujo mensual valorizado en $</p>
+        </div>
+      </header>
+      <div class="h-80 relative">
+        <Transition name="fade" mode="out-in">
+          <div v-if="!chartFlujoData" key="sk" class="skeleton absolute inset-0"></div>
+          <Bar v-else :key="`b-${version}`" :data="chartFlujoData" :options="opcionesBarra" />
+        </Transition>
       </div>
-
-      <div class="card p-6">
-        <h2 class="font-bold text-slate-800 text-base mb-4">Entradas vs Consumos vs Mermas (valor $)</h2>
-        <div class="h-72">
-          <Bar v-if="chartFlujoData" :data="chartFlujoData" :options="chartOptions" />
-        </div>
-      </div>
-
-    </template>
+    </article>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
-import { Loader2, Wallet, TrendingDown, TrendingUp, DollarSign } from 'lucide-vue-next'
+import { computed, onMounted, ref } from 'vue'
+import { RefreshCw, Wallet, TrendingDown, TrendingUp, DollarSign } from 'lucide-vue-next'
 import { Line, Bar, Doughnut } from 'vue-chartjs'
-import {
-  Chart as ChartJS, Title, Tooltip, Legend, Filler,
-  LineElement, BarElement, ArcElement, PointElement,
-  CategoryScale, LinearScale,
-} from 'chart.js'
+import { PALETA, degradado, formatoCLP } from '@/lib/chartTheme'
 import { useInventoryStore } from '@/stores/inventoryStore'
-
-ChartJS.register(
-  Title, Tooltip, Legend, Filler,
-  LineElement, BarElement, ArcElement, PointElement,
-  CategoryScale, LinearScale,
-)
+import StatCard from '@/components/ui/StatCard.vue'
 
 const store = useInventoryStore()
-
-const formatoMoneda = (valor) => {
-  return Number(valor || 0).toLocaleString('es-CL')
-}
+const cargando = ref(false)
+// Se incrementa al pulsar "Actualizar" para volver a montar KPIs y gráficos y repetir su animación
+const version = ref(0)
+const cargadoUnaVez = ref(false)
+// Con datos en memoria de una visita previa se muestran de inmediato
+const hayDatos = computed(() => cargadoUnaVez.value || store.evolucionBI.etiquetas?.length > 0)
 
 // Formateamos para que "YYYY-MM-DD" no sufra desfase de zona horaria
 const formatoFecha = (strFecha) => {
@@ -123,32 +135,68 @@ const formatoFecha = (strFecha) => {
   return `${day}/${month}/${year}`
 }
 
-const calcularEficiencia = computed(() => {
-  const cap = store.reporteFinanciero.capital_inmovilizado || 0
-  const mer = store.reporteFinanciero.perdida_mermas || 0
+const eficiencia = computed(() => {
+  const cap = Number(store.reporteFinanciero.capital_inmovilizado) || 0
+  const mer = Number(store.reporteFinanciero.perdida_mermas) || 0
   if (cap === 0) return 100
-  const ratio = ((cap - mer) / cap) * 100
-  return Math.max(0, ratio).toFixed(1)
+  return Math.max(0, ((cap - mer) / cap) * 100)
 })
 
 const equivalenteUSD = computed(() => {
-  const cap = store.reporteFinanciero.capital_inmovilizado || 0
-  const usd = store.dolar.valor || 0
+  const cap = Number(store.reporteFinanciero.capital_inmovilizado) || 0
+  const usd = Number(store.dolar.valor) || 0
   if (!usd) return 0
   return Math.round(cap / usd)
 })
 
-const chartOptions = {
+const ejeY = {
+  beginAtZero: true,
+  border: { display: false },
+  grid: { color: 'rgba(148, 163, 184, 0.16)' },
+  ticks: { callback: (v) => formatoCLP(v), maxTicksLimit: 6 },
+}
+const ejeX = { border: { display: false }, grid: { display: false } }
+const tooltipCLP = { callbacks: { label: (c) => ` ${c.dataset.label}: ${formatoCLP(c.parsed.y ?? c.parsed)}` } }
+
+const opcionesLinea = {
   responsive: true,
   maintainAspectRatio: false,
-  plugins: { legend: { position: 'bottom' } },
-  scales: { y: { beginAtZero: true } },
+  interaction: { mode: 'index', intersect: false },
+  plugins: { legend: { position: 'bottom' }, tooltip: tooltipCLP },
+  scales: { y: ejeY, x: ejeX },
+  // Las líneas se dibujan de izquierda a derecha, punto por punto
+  animations: {
+    y: {
+      duration: 1000,
+      easing: 'easeOutQuart',
+      from: (ctx) => (ctx.type === 'data' ? ctx.chart.scales.y?.getPixelForValue(0) : undefined),
+      delay: (ctx) => (ctx.type === 'data' && ctx.mode === 'default' ? ctx.dataIndex * 90 : 0),
+    },
+  },
 }
 
-const chartDoughnutOptions = {
+const opcionesBarra = {
   responsive: true,
   maintainAspectRatio: false,
-  plugins: { legend: { position: 'right' } },
+  interaction: { mode: 'index', intersect: false },
+  plugins: { legend: { position: 'bottom' }, tooltip: tooltipCLP },
+  scales: { y: ejeY, x: ejeX },
+  datasets: { bar: { categoryPercentage: 0.7, barPercentage: 0.85 } },
+  // Las barras crecen en cascada por mes y por serie
+  animation: {
+    delay: (ctx) => (ctx.type === 'data' && ctx.mode === 'default' ? ctx.dataIndex * 80 + ctx.datasetIndex * 140 : 0),
+  },
+}
+
+const opcionesDona = {
+  responsive: true,
+  maintainAspectRatio: false,
+  cutout: '68%',
+  plugins: {
+    legend: { position: 'bottom' },
+    tooltip: { callbacks: { label: (c) => ` ${c.label}: ${formatoCLP(c.parsed)}` } },
+  },
+  animation: { animateRotate: true, animateScale: true, duration: 1300 },
 }
 
 const chartConsumosData = computed(() => {
@@ -158,37 +206,35 @@ const chartConsumosData = computed(() => {
     labels: ev.etiquetas,
     datasets: [
       {
-        label: 'Consumos ($)',
+        label: 'Consumos',
         data: ev.consumos.valores,
         borderColor: '#0ea5e9',
-        backgroundColor: 'rgba(14,165,233,0.15)',
-        tension: 0.3,
+        backgroundColor: degradado('#0ea5e9'),
+        pointBackgroundColor: '#0ea5e9',
+        tension: 0.4,
         fill: true,
       },
       {
-        label: 'Mermas ($)',
+        label: 'Mermas',
         data: ev.mermas.valores,
         borderColor: '#f43f5e',
-        backgroundColor: 'rgba(244,63,94,0.15)',
-        tension: 0.3,
+        backgroundColor: degradado('#f43f5e', 0.22),
+        pointBackgroundColor: '#f43f5e',
+        tension: 0.4,
         fill: true,
       },
     ],
   }
 })
 
+const categorias = computed(() => store.evolucionBI.inventario_por_categoria || [])
+const totalCategorias = computed(() => categorias.value.reduce((a, c) => a + (Number(c.valor) || 0), 0))
+
 const chartCategoriasData = computed(() => {
-  const cats = store.evolucionBI.inventario_por_categoria || []
-  if (!cats.length) return null
+  if (!categorias.value.length) return null
   return {
-    labels: cats.map(c => c.categoria),
-    datasets: [{
-      data: cats.map(c => c.valor),
-      backgroundColor: [
-        '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6',
-        '#ef4444', '#14b8a6', '#f97316', '#6366f1',
-      ],
-    }],
+    labels: categorias.value.map(c => c.categoria),
+    datasets: [{ data: categorias.value.map(c => c.valor), backgroundColor: PALETA }],
   }
 })
 
@@ -198,16 +244,23 @@ const chartFlujoData = computed(() => {
   return {
     labels: ev.etiquetas,
     datasets: [
-      { label: 'Entradas ($)', data: ev.entradas.valores, backgroundColor: '#10b981' },
-      { label: 'Consumos ($)', data: ev.consumos.valores, backgroundColor: '#0ea5e9' },
-      { label: 'Mermas ($)', data: ev.mermas.valores, backgroundColor: '#f43f5e' },
+      { label: 'Entradas', data: ev.entradas.valores, backgroundColor: '#10b981' },
+      { label: 'Consumos', data: ev.consumos.valores, backgroundColor: '#0ea5e9' },
+      { label: 'Mermas', data: ev.mermas.valores, backgroundColor: '#f43f5e' },
     ],
   }
 })
 
-onMounted(() => {
-  store.fetchReportesBI()
-  store.fetchDolar()
-  store.fetchEvolucionBI()
-})
+const cargar = async (manual = false) => {
+  cargando.value = true
+  try {
+    await Promise.all([store.fetchReportesBI(), store.fetchDolar(), store.fetchEvolucionBI()])
+  } finally {
+    cargando.value = false
+    cargadoUnaVez.value = true
+    if (manual === true) version.value++
+  }
+}
+
+onMounted(() => cargar())
 </script>

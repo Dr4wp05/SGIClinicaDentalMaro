@@ -1,5 +1,5 @@
 <template>
-  <div class="p-6 md:p-8 bg-slate-50 min-h-screen">
+  <div class="p-5 md:p-7 max-w-[1500px] mx-auto">
     <!-- Cabecera -->
     <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6">
       <div>
@@ -59,17 +59,17 @@
               <div class="flex justify-end gap-2">
                 <button
                   @click="abrirModalProveedor(prov)"
-                  class="btn-sm bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg cursor-pointer inline-flex items-center"
+                  class="btn-icon btn-icon-warning"
                   title="Editar Proveedor"
                 >
-                  <Pencil class="w-3.5 h-3.5" />
+                  <Pencil class="w-4 h-4" />
                 </button>
                 <button
                   @click="confirmarEliminar(prov)"
-                  class="btn-sm bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg cursor-pointer inline-flex items-center"
+                  class="btn-icon btn-icon-danger"
                   title="Eliminar Proveedor"
                 >
-                  <Trash2 class="w-3.5 h-3.5" />
+                  <Trash2 class="w-4 h-4" />
                 </button>
               </div>
             </td>

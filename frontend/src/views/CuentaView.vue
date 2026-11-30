@@ -1,5 +1,5 @@
 <template>
-  <div class="p-8 space-y-6 bg-slate-50 min-h-screen w-full max-w-4xl">
+  <div class="p-5 md:p-7 space-y-6 w-full max-w-4xl">
     <div>
       <h1 class="page-title">Mi Cuenta</h1>
       <p class="page-subtitle">Administra tus datos personales y credenciales de acceso</p>
@@ -7,7 +7,7 @@
 
     <!-- Datos personales -->
     <div class="panel space-y-4">
-      <h2 class="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">Datos Personales</h2>
+      <h2 class="text-sm font-semibold text-slate-900 border-b border-slate-200/50 pb-3">Datos Personales</h2>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
@@ -49,7 +49,7 @@
 
     <!-- Cambio de contraseña -->
     <div class="panel space-y-4">
-      <h2 class="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">Cambiar Contraseña</h2>
+      <h2 class="text-sm font-semibold text-slate-900 border-b border-slate-200/50 pb-3">Cambiar Contraseña</h2>
 
       <div class="space-y-3 max-w-md">
         <div>

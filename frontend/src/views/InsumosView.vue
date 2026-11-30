@@ -1,5 +1,5 @@
 <template>
-  <div class="insumos-container p-6 md:p-8 bg-slate-50 min-h-screen">
+  <div class="insumos-container p-5 md:p-7 max-w-[1500px] mx-auto">
     <!-- Cabecera -->
     <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6">
       <div>
@@ -54,8 +54,9 @@
         title="Escanear código de barras"
       >
         <ScanLine class="w-4 h-4" />
-        Escanear
+        Cámara
       </button>
+      <LectorIndicador :leyendo="lector.leyendo.value" :ultimo="lector.ultimoCodigo.value" />
       <select 
         v-model="filtroCategoria" 
         class="input w-auto min-w-[200px]"
@@ -77,7 +78,7 @@
     <div v-else class="card overflow-hidden">
       <table class="w-full text-left border-collapse">
         <thead>
-          <tr class="bg-slate-50 text-slate-500 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
+          <tr class="bg-white/45 text-slate-500 text-xs font-semibold uppercase tracking-wider border-b border-slate-200">
             <th class="py-3 px-4">Código</th>
             <th class="py-3 px-4">Insumo</th>
             <th class="py-3 px-4">Categoría</th>
@@ -88,9 +89,9 @@
             <th class="py-3 px-4 text-right">Acciones</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-100 text-sm">
+        <tbody class="divide-y divide-slate-200/50 text-sm">
           <template v-for="prod in productosFiltrados" :key="prod.id">
-            <tr class="hover:bg-slate-50/60 transition-colors">
+            <tr class="hover:bg-white/55 transition-colors">
               <td class="py-3 px-4 font-mono text-xs text-slate-500">{{ prod.codigo_barras }}</td>
               <td class="py-3 px-4 font-semibold text-slate-800">
                 {{ prod.nombre }}
@@ -105,16 +106,17 @@
                   {{ prod.stock_total <= prod.stock_minimo ? 'Crítico' : 'Normal' }}
                 </span>
               </td>
-              <td class="py-3 px-4 text-right flex justify-end gap-2 items-center">
+              <td class="py-3 px-4">
+                <div class="flex justify-end gap-2 items-center">
                 <button 
                   @click="toggleDetalleLotes(prod.id)" 
-                  class="text-blue-600 hover:text-blue-800 text-xs font-medium underline cursor-pointer"
+                  class="text-sky-700 hover:text-sky-900 text-xs font-medium underline cursor-pointer"
                 >
                   {{ loteDesplegado === prod.id ? 'Ocultar Lotes' : 'Ver Lotes (' + (prod.lotes ? prod.lotes.length : 0) + ')' }}
                 </button>
                 <button 
                   @click="abrirModalLote(prod)" 
-                  class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-2 py-1 rounded-lg border border-slate-300 cursor-pointer transition-colors"
+                  class="btn-secondary btn-sm"
                   title="Ingresar nuevo lote"
                 >
                   + Lote
@@ -123,29 +125,30 @@
                 <!-- Acciones de Edición y Desactivación (RF01) -->
                 <button 
                   @click="abrirModalProducto(prod)" 
-                  class="bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs px-2 py-1 rounded-lg border border-amber-200 cursor-pointer transition-colors"
+                  class="btn-icon btn-icon-warning"
                   title="Editar Insumo"
                 >
-                  <Pencil class="w-3 h-3" />
+                  <Pencil class="w-4 h-4" />
                 </button>
                 <button 
                   @click="confirmarDesactivar(prod)" 
-                  class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs px-2 py-1 rounded-lg border border-rose-200 cursor-pointer transition-colors"
+                  class="btn-icon btn-icon-danger"
                   title="Desactivar Insumo (Soft Delete)"
                 >
-                  <Trash2 class="w-3 h-3" />
+                  <Trash2 class="w-4 h-4" />
                 </button>
+                </div>
               </td>
             </tr>
 
             <!-- Desglose de Lotes del Producto -->
-            <tr v-if="loteDesplegado === prod.id" class="bg-slate-50/70 border-b border-slate-200">
+            <tr v-if="loteDesplegado === prod.id" class="bg-white/40 border-b border-slate-200">
               <td colspan="8" class="p-4">
-                <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-inner">
+                <div class="bg-white/70 p-3 rounded-2xl border border-white/80">
                   <h4 class="text-xs font-bold text-slate-700 uppercase mb-2">Detalle de Lotes Asociados</h4>
                   <table v-if="prod.lotes && prod.lotes.length" class="w-full text-xs text-left">
                     <thead>
-                      <tr class="text-slate-400 border-b border-slate-100">
+                      <tr class="text-slate-400 border-b border-slate-200/50">
                         <th class="py-1">Nº Lote</th>
                         <th class="py-1">F. Compra</th>
                         <th class="py-1">F. Vencimiento</th>
@@ -173,7 +176,7 @@
                       </tr>
                     </tbody>
                   </table>
-                  <p v-else class="text-xs text-slate-400 italic">No existen lotes registrados para este insumo.</p>
+                  <p v-else class="text-xs text-slate-400">No existen lotes registrados para este insumo.</p>
                 </div>
               </td>
             </tr>
@@ -183,8 +186,9 @@
     </div>
 
     <!-- MODAL NUEVO / EDITAR PRODUCTO -->
-    <div v-if="modalProductoOpen" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
+    <Transition name="modal">
+    <div v-if="modalProductoOpen" class="fixed inset-0 bg-ink-950/50 flex justify-center items-center z-50 p-4">
+      <div class="bg-white/95 rounded-[28px] border border-white/80 shadow-2xl modal-panel w-full max-w-lg p-6">
         <h2 class="text-lg font-bold text-slate-900 mb-4">{{ editandoProducto ? 'Editar Insumo' : 'Crear Nuevo Insumo' }}</h2>
         
         <form @submit.prevent="guardarProducto" class="space-y-4">
@@ -243,7 +247,7 @@
             <span>{{ errorForm }}</span>
           </div>
 
-          <div class="flex justify-end gap-3 pt-5 border-t border-slate-100">
+          <div class="flex justify-end gap-3 pt-5 border-t border-slate-200/50">
             <button type="button" @click="modalProductoOpen = false" class="btn-secondary">Cancelar</button>
             <button type="submit" :disabled="store.loading" class="btn-primary">
               {{ store.loading ? 'Guardando...' : (editandoProducto ? 'Actualizar Insumo' : 'Guardar Insumo') }}
@@ -252,10 +256,12 @@
         </form>
       </div>
     </div>
+    </Transition>
 
     <!-- MODAL NUEVO LOTE -->
-    <div v-if="modalLoteOpen" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
+    <Transition name="modal">
+    <div v-if="modalLoteOpen" class="fixed inset-0 bg-ink-950/50 flex justify-center items-center z-50 p-4">
+      <div class="bg-white/95 rounded-[28px] border border-white/80 shadow-2xl modal-panel w-full max-w-lg p-6">
         <h2 class="text-lg font-bold text-slate-900 mb-4">Ingresar Nuevo Lote de Stock</h2>
         
         <form @submit.prevent="guardarLote" class="space-y-4">
@@ -300,7 +306,7 @@
             <span>{{ errorForm }}</span>
           </div>
 
-          <div class="flex justify-end gap-3 pt-5 border-t border-slate-100">
+          <div class="flex justify-end gap-3 pt-5 border-t border-slate-200/50">
             <button type="button" @click="modalLoteOpen = false" class="btn-secondary">Cancelar</button>
             <button type="submit" :disabled="store.loading" class="btn-success">
               {{ store.loading ? 'Guardando...' : 'Guardar Lote' }}
@@ -309,6 +315,7 @@
         </form>
       </div>
     </div>
+    </Transition>
 
     <!-- MODAL ESCÁNER DE CÓDIGOS -->
     <BarcodeScanner
@@ -318,8 +325,9 @@
     />
 
     <!-- MODAL CARGA MASIVA DESDE EXCEL -->
-    <div v-if="mostrarModalImportar" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-slate-200">
+    <Transition name="modal">
+    <div v-if="mostrarModalImportar" class="fixed inset-0 bg-ink-950/50 flex items-center justify-center p-4 z-50">
+      <div class="bg-white/95 rounded-[28px] border border-white/80 shadow-2xl modal-panel max-w-md w-full p-6 space-y-4">
         <h3 class="text-lg font-bold text-slate-900">Carga Masiva desde Excel</h3>
         <p class="text-xs text-slate-500">Selecciona una plantilla .xlsx con las columnas requeridas: Nombre, Categoria, StockMinimo, Lote, FechaVencimiento, CostoUnitario, CantidadInicial.</p>
 
@@ -334,7 +342,7 @@
           Procesando e importando archivo Excel...
         </div>
 
-        <div class="flex justify-end gap-3 pt-5 border-t border-slate-100">
+        <div class="flex justify-end gap-3 pt-5 border-t border-slate-200/50">
           <button @click="mostrarModalImportar = false" class="btn-secondary">Cancelar</button>
           <button @click="subirArchivo" :disabled="cargandoImportacion" class="btn-primary">
             {{ cargandoImportacion ? 'Importando...' : 'Subir e Importar' }}
@@ -342,6 +350,7 @@
         </div>
       </div>
     </div>
+    </Transition>
 
   </div>
 </template>
@@ -351,8 +360,14 @@ import { ref, computed, onMounted } from 'vue'
 import { Download, Upload, Pencil, Trash2, ScanLine } from 'lucide-vue-next'
 import { useInventoryStore } from '@/stores/inventoryStore'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
+import LectorIndicador from '@/components/ui/LectorIndicador.vue'
+import { useLectorCodigo } from '@/composables/useLectorCodigo'
+import { useToast } from '@/composables/useToast'
+import { useConfirm } from '@/composables/useConfirm'
 
 const store = useInventoryStore()
+const toastLector = useToast()
+const { confirmar } = useConfirm()
 
 const filtroBusqueda = ref('')
 const filtroCategoria = ref('')
@@ -479,12 +494,17 @@ const guardarProducto = async () => {
 
 // Acción Soft-Delete
 const confirmarDesactivar = async (prod) => {
-  if (confirm(`¿Estás seguro que deseas desactivar el insumo "${prod.nombre}"? Ya no aparecerá en el catálogo, pero su historial se mantendrá.`)) {
-    try {
-      await store.desactivarProducto(prod.id)
-    } catch (err) {
-      alert(err.message || 'Error al desactivar el insumo.')
-    }
+  const ok = await confirmar({
+    titulo: `¿Desactivar el insumo "${prod.nombre}"?`,
+    mensaje: 'Ya no aparecerá en el catálogo, pero su historial se mantendrá.',
+    variante: 'danger', textoConfirmar: 'Desactivar',
+  })
+  if (!ok) return
+  try {
+    await store.desactivarProducto(prod.id)
+    toastLector.success(`Insumo "${prod.nombre}" desactivado.`)
+  } catch (err) {
+    toastLector.error(err.message || 'Error al desactivar el insumo.')
   }
 }
 
@@ -503,23 +523,23 @@ const descargarExcel = async () => {
   try {
     await store.exportarExcel()
   } catch (err) {
-    alert(err.message || 'Error al exportar inventario.')
+    toastLector.error(err.message || 'Error al exportar inventario.')
   }
 }
 
 // Importar usando Axios y el Store
 const subirArchivo = async () => {
   const file = fileInput.value?.files[0]
-  if (!file) return alert('Por favor selecciona un archivo Excel (.xlsx).')
+  if (!file) return toastLector.warning('Por favor selecciona un archivo Excel (.xlsx).')
 
   cargandoImportacion.value = true
   
   try {
     const data = await store.importarExcel(file)
-    alert(data.message || 'Importación completada con éxito.')
+    toastLector.success(data.message || 'Importación completada con éxito.')
     mostrarModalImportar.value = false
   } catch (err) {
-    alert(err.message || 'Error de conexión al importar el archivo Excel.')
+    toastLector.error(err.message || 'Error de conexión al importar el archivo Excel.')
   } finally {
     cargandoImportacion.value = false
     if (fileInput.value) {
@@ -535,9 +555,12 @@ const onCodigoDetectado = (codigo) => {
   if (prod) {
     loteDesplegado.value = prod.id
   } else {
-    alert(`No se encontró ningún insumo con el código "${codigo}".`)
+    toastLector.warning(`No se encontró ningún insumo con el código "${codigo}".`)
   }
 }
+
+// Pistola lectora: misma acción que la cámara (cámara y pistola conviven)
+const lector = useLectorCodigo(onCodigoDetectado)
 
 const esPorVencer = (fechaStr) => {
   if (!fechaStr) return false

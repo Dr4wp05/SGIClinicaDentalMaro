@@ -1,14 +1,14 @@
 services:
   db:
     image: postgres:15-alpine
-    container_name: maro_postgres
+    container_name: ${MARO_PREFIX:-maro}_postgres
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-maro_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-maro_secure_password}
       POSTGRES_DB: ${POSTGRES_DB:-clinica_maro_db}
     ports:
-      - "5432:5432"
+      - "${DB_HOST_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -19,7 +19,7 @@ services:
 
   backend:
     build: ./backend
-    container_name: maro_django
+    container_name: ${MARO_PREFIX:-maro}_django
     restart: always
     command: >
       sh -c "python manage.py migrate &&
@@ -27,7 +27,7 @@ services:
     volumes:
       - ./backend:/app:z
     ports:
-      - "8000:8000"
+      - "${BACKEND_PORT:-8000}:8000"
     environment:
       - DB_NAME=${POSTGRES_DB:-clinica_maro_db}
       - DB_USER=${POSTGRES_USER:-maro_admin}
@@ -56,14 +56,16 @@ services:
 
   frontend:
     build: ./frontend
-    container_name: maro_frontend
+    container_name: ${MARO_PREFIX:-maro}_frontend
     restart: always
     command: npm run dev -- --host 0.0.0.0
     volumes:
       - ./frontend:/app:z
       - /app/node_modules
     ports:
-      - "5173:5173"
+      - "${FRONTEND_PORT:-5173}:5173"
+    environment:
+      - VITE_API_URL=${VITE_API_URL:-http://localhost:8000/api/}
     depends_on:
       - backend
 

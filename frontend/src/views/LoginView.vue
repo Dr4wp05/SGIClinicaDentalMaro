@@ -1,18 +1,19 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-slate-100 to-brand-50 p-4">
-    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200/80">
-      <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-brand-50 text-brand-600 mb-3">
+  <div class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass-strong p-8 md:p-10 rounded-[32px] w-full max-w-md animate-slide-up">
+      <div class="text-center mb-7">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl glass-brand mb-4 animate-float">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
           </svg>
         </div>
-        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Clínica Dental MARÓ</h1>
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Clínica Dental Maró</h1>
         <p class="text-xs text-slate-500 mt-1">Sistema de Gestión de Inventario y Abastecimiento</p>
       </div>
 
       <!-- PASO 1: Credenciales -->
-      <form v-if="!authStore.otpRequired" @submit.prevent="handleLogin" class="space-y-4">
+      <Transition name="paso" mode="out-in">
+      <form v-if="!authStore.otpRequired" key="cred" @submit.prevent="handleLogin" class="space-y-4">
         <div>
           <label class="label">Nombre de Usuario</label>
           <input 
@@ -35,29 +36,29 @@
           />
         </div>
 
-        <div v-if="authStore.error" class="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-lg text-center">
+        <div v-if="authStore.error" class="bg-rose-50/80 border border-rose-200/80 text-rose-700 text-xs p-3 rounded-2xl text-center animate-slide-up">
           {{ authStore.error }}
         </div>
 
         <button 
           type="submit" 
           :disabled="authStore.loading"
-          class="btn-primary w-full"
+          class="btn-primary w-full !py-3"
         >
           {{ authStore.loading ? 'Iniciando sesión...' : 'Ingresar al Sistema' }}
         </button>
 
         <div class="text-center pt-2">
-          <router-link to="/recuperar" class="text-xs text-blue-600 hover:text-blue-800 underline">
+          <router-link to="/recuperar" class="text-xs text-sky-700 hover:text-sky-900 underline">
             ¿Olvidaste tu contraseña?
           </router-link>
         </div>
       </form>
 
       <!-- PASO 2: Verificación OTP -->
-      <form v-else @submit.prevent="handleVerifyOtp" class="space-y-4">
+      <form v-else key="otp" @submit.prevent="handleVerifyOtp" class="space-y-4">
         <div class="text-center mb-2">
-          <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-blue-100 text-blue-600 mb-2">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-sky-100/80 text-sky-600 mb-2">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
@@ -83,14 +84,14 @@
           />
         </div>
 
-        <div v-if="authStore.error" class="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-lg text-center">
+        <div v-if="authStore.error" class="bg-rose-50/80 border border-rose-200/80 text-rose-700 text-xs p-3 rounded-2xl text-center animate-slide-up">
           {{ authStore.error }}
         </div>
 
         <button 
           type="submit" 
           :disabled="authStore.loading || otpCode.length !== 6"
-          class="btn-primary w-full"
+          class="btn-primary w-full !py-3"
         >
           {{ authStore.loading ? 'Verificando...' : 'Verificar código' }}
         </button>
@@ -107,12 +108,13 @@
             type="button"
             @click="reenviar"
             :disabled="authStore.otpCooldown > 0"
-            class="text-blue-600 hover:text-blue-800 underline disabled:text-slate-400 disabled:no-underline"
+            class="text-sky-700 hover:text-sky-900 underline disabled:text-slate-400 disabled:no-underline"
           >
             {{ authStore.otpCooldown > 0 ? `Reenviar en ${authStore.otpCooldown}s` : 'Reenviar código' }}
           </button>
         </div>
       </form>
+      </Transition>
     </div>
   </div>
 </template>

@@ -12,7 +12,9 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.utils import timezone
 from django.db import transaction
-from django.db.models import Sum, F, ExpressionWrapper, DecimalField, Q
+from django.db.models import Sum, F, ExpressionWrapper, DecimalField, Q, Count, Max
+from django.db.models.functions import TruncDate
+import datetime
 from django.db.models.functions import Coalesce
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
@@ -28,10 +30,15 @@ from django.http import HttpResponse
 from rest_framework.parsers import MultiPartParser, FormParser
 from .models import KitProcedimiento, KitDetalle, Lote, MovimientoInventario, PerfilUsuario, OTPCode
 
-from .models import Producto, Lote, Categoria, MovimientoInventario, Proveedor, PerfilUsuario, OrdenCompra, RegistroAuditoria
+from .models import Producto, Lote, Categoria, MovimientoInventario, Proveedor, PerfilUsuario, OrdenCompra, RegistroAuditoria, ConteoFisico
 from .services.dolar import obtener_dolar_clp
 from .audit import registrar_log, AuditoriaAccesoMixin
+from .permisos import EsAdministrador, EsGestorInventario
+from . import servicios
+from decimal import Decimal
+from .excel import Columna, construir_libro, respuesta_excel, a_fecha
 from .serializers import (
+    ConteoFisicoSerializer, EventoLoteSerializer,
     ProductoSerializer, LoteSerializer, CategoriaSerializer,
     MovimientoInventarioSerializer, ProveedorSerializer, OrdenCompraSerializer,
     CustomTokenObtainPairSerializer, KitProcedimientoSerializer, KitDetalleSerializer,
@@ -279,8 +286,177 @@ class ProductoViewSet(AuditoriaAccesoMixin, viewsets.ModelViewSet):
     serializer_class = ProductoSerializer
 
 class LoteViewSet(viewsets.ModelViewSet):
-    queryset = Lote.objects.all()
     serializer_class = LoteSerializer
+
+    def get_queryset(self):
+        qs = Lote.objects.select_related('producto', 'bloqueado_por__user').order_by('fecha_vencimiento', 'id')
+        p = self.request.query_params
+        if p.get('producto'):
+            qs = qs.filter(producto_id=p.get('producto'))
+        if p.get('utilizables') in ('1', 'true'):
+            # Para selectores de consumo: excluye bloqueados, vencidos y sin saldo
+            qs = qs.filter(cantidad_actual__gt=0, bloqueado=False, fecha_vencimiento__gte=timezone.localdate())
+        if p.get('bloqueados') in ('1', 'true'):
+            qs = qs.filter(bloqueado=True)
+        return qs
+
+    def get_permissions(self):
+        if self.action in ('list', 'retrieve', 'trazabilidad', 'buscar'):
+            return [IsAuthenticated()]
+        return [IsAuthenticated(), EsGestorInventario()]
+
+    def _perfil(self, request):
+        return getattr(request.user, 'perfil', None)
+
+    @action(detail=False, methods=['get'])
+    def buscar(self, request):
+        """Búsqueda rápida por número de lote o código de barras del producto (escáner)."""
+        q = (request.query_params.get('q') or '').strip()
+        if not q:
+            return Response([])
+        qs = Lote.objects.select_related('producto').filter(
+            Q(numero_lote__icontains=q) | Q(producto__codigo_barras=q) | Q(producto__nombre__icontains=q)
+        ).order_by('-cantidad_actual', 'fecha_vencimiento')[:20]
+        return Response([{
+            'id': l.id, 'numero_lote': l.numero_lote, 'producto_nombre': l.producto.nombre,
+            'cantidad_actual': l.cantidad_actual, 'fecha_vencimiento': l.fecha_vencimiento,
+            'bloqueado': l.bloqueado,
+        } for l in qs])
+
+    @action(detail=False, methods=['get'])
+    def trazabilidad(self, request):
+        """Origen, recepción, saldo, movimientos, consumos en kits, conteos e historial de un lote."""
+        codigo = (request.query_params.get('codigo') or '').strip()
+        lote_id = request.query_params.get('id')
+        if lote_id:
+            lotes = Lote.objects.filter(pk=lote_id)
+        elif codigo:
+            lotes = Lote.objects.filter(numero_lote__iexact=codigo)
+        else:
+            return Response({'error': 'Indica un código de lote.'}, status=status.HTTP_400_BAD_REQUEST)
+        lotes = list(lotes.select_related('producto', 'producto__proveedor_habitual', 'orden_compra__proveedor', 'bloqueado_por__user'))
+        if not lotes:
+            return Response({'error': f'No existe un lote con código "{codigo}".'}, status=status.HTTP_404_NOT_FOUND)
+
+        hoy = timezone.localdate()
+        nombre = lambda perfil: (perfil.user.get_full_name() or perfil.user.username) if perfil else 'Sistema'
+        resultado = []
+        for l in lotes:
+            movimientos = list(l.movimientos.select_related('usuario__user').order_by('fecha_hora'))
+            recepciones = list(l.recepciones.select_related('recepcion__usuario__user', 'detalle'))
+            oc = l.orden_compra
+            consumos_kit = [
+                {'fecha': m.fecha_hora, 'cantidad': m.cantidad, 'detalle': m.motivo_perdida, 'usuario': nombre(m.usuario)}
+                for m in movimientos if m.tipo_movimiento == 'CONSUMO' and (m.motivo_perdida or '').lower().startswith('consumo de ')
+            ]
+            resultado.append({
+                'id': l.id,
+                'numero_lote': l.numero_lote,
+                'producto': {'id': l.producto_id, 'nombre': l.producto.nombre, 'codigo_barras': l.producto.codigo_barras,
+                             'unidad_medida': l.producto.unidad_medida},
+                'origen': {
+                    'tipo': 'orden_compra' if oc else 'ingreso_directo',
+                    'orden_id': oc.id if oc else None,
+                    'proveedor': oc.proveedor.nombre_fantasia if oc else (
+                        l.producto.proveedor_habitual.nombre_fantasia if l.producto.proveedor_habitual_id else None),
+                    'fecha_compra': l.fecha_compra,
+                    'costo_unitario': float(l.costo_unitario),
+                },
+                'recepciones': [{
+                    'recepcion_id': r.recepcion_id, 'fecha': r.recepcion.fecha, 'cantidad': r.cantidad,
+                    'usuario': nombre(r.recepcion.usuario), 'orden_id': r.recepcion.orden_id,
+                } for r in recepciones],
+                'saldo': {'inicial': l.cantidad_inicial, 'actual': l.cantidad_actual},
+                'fecha_vencimiento': l.fecha_vencimiento,
+                'vencido': l.fecha_vencimiento < hoy,
+                'dias_para_vencer': (l.fecha_vencimiento - hoy).days,
+                'bloqueado': l.bloqueado,
+                'motivo_bloqueo': l.motivo_bloqueo,
+                'fecha_bloqueo': l.fecha_bloqueo,
+                'bloqueado_por': nombre(l.bloqueado_por) if l.bloqueado_por_id else None,
+                'movimientos': [{
+                    'id': m.id, 'tipo': m.tipo_movimiento, 'tipo_display': m.get_tipo_movimiento_display(),
+                    'cantidad': m.cantidad, 'fecha': m.fecha_hora, 'usuario': nombre(m.usuario), 'motivo': m.motivo_perdida,
+                } for m in movimientos],
+                'consumos_kit': consumos_kit,
+                'conteos': ConteoFisicoSerializer(l.conteos.select_related('contado_por__user', 'revisado_por__user'), many=True).data,
+                'historial': EventoLoteSerializer(l.eventos.select_related('usuario__user'), many=True).data,
+            })
+        return Response(resultado)
+
+    def _accion_lote(self, request, pk, funcion, accion_log, **kwargs):
+        perfil = self._perfil(request)
+        if not perfil:
+            return Response({'error': 'Tu usuario no tiene un perfil asociado.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            resultado = funcion(self.get_object().pk, perfil, request.data.get('motivo'), **kwargs)
+        except servicios.ErrorNegocio as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        lote = resultado[0] if isinstance(resultado, tuple) else resultado
+        registrar_log('INVENTARIO', f'{accion_log} lote {lote.numero_lote}', usuario=request.user,
+                      detalle=f'{lote.producto.nombre}. Motivo: {request.data.get("motivo")}', request=request)
+        return Response(LoteSerializer(lote).data)
+
+    @action(detail=True, methods=['post'])
+    def bloquear(self, request, pk=None):
+        return self._accion_lote(request, pk, servicios.bloquear_lote, 'Bloqueo de', bloquear=True)
+
+    @action(detail=True, methods=['post'])
+    def desbloquear(self, request, pk=None):
+        return self._accion_lote(request, pk, servicios.bloquear_lote, 'Desbloqueo de', bloquear=False)
+
+    @action(detail=True, methods=['post'])
+    def retirar(self, request, pk=None):
+        return self._accion_lote(request, pk, servicios.retirar_lote, 'Retiro de')
+
+
+class ConteoFisicoViewSet(viewsets.ReadOnlyModelViewSet):
+    """Conteos físicos: registrar (bodega/admin) y aprobar o rechazar (solo administrador)."""
+    serializer_class = ConteoFisicoSerializer
+
+    def get_queryset(self):
+        qs = ConteoFisico.objects.select_related('lote__producto', 'contado_por__user', 'revisado_por__user')
+        estado = self.request.query_params.get('estado')
+        if estado:
+            qs = qs.filter(estado=estado)
+        return qs
+
+    def get_permissions(self):
+        if self.action in ('aprobar', 'rechazar'):
+            return [IsAuthenticated(), EsAdministrador()]
+        return [IsAuthenticated(), EsGestorInventario()]
+
+    def create(self, request):
+        perfil = getattr(request.user, 'perfil', None)
+        lote = Lote.objects.filter(pk=request.data.get('lote')).first()
+        if not (perfil and lote):
+            return Response({'error': 'Selecciona un lote válido.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            conteo = servicios.registrar_conteo(lote.pk, perfil, request.data.get('cantidad_contada'), request.data.get('motivo'))
+        except servicios.ErrorNegocio as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        registrar_log('INVENTARIO', f'Conteo físico #{conteo.id} registrado', usuario=request.user,
+                      detalle=f'Lote {lote.numero_lote}: sistema {conteo.cantidad_sistema}, contado {conteo.cantidad_contada} '
+                              f'(diferencia {conteo.diferencia:+d}). Pendiente de aprobación.', request=request)
+        return Response(self.get_serializer(conteo).data, status=status.HTTP_201_CREATED)
+
+    def _revisar(self, request, aprobar):
+        try:
+            conteo, mov = servicios.revisar_conteo(self.get_object().pk, request.user.perfil, aprobar, request.data.get('comentario', ''))
+        except servicios.ErrorNegocio as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        registrar_log('INVENTARIO', f'Conteo físico #{conteo.id} {"aprobado" if aprobar else "rechazado"}', usuario=request.user,
+                      detalle=(f'Ajuste aplicado: {conteo.cantidad_ajustada:+d} u. en lote {conteo.lote.numero_lote}.' if aprobar
+                               else f'Sin cambios de stock. {conteo.comentario_revision}'), request=request)
+        return Response(self.get_serializer(conteo).data)
+
+    @action(detail=True, methods=['post'])
+    def aprobar(self, request, pk=None):
+        return self._revisar(request, True)
+
+    @action(detail=True, methods=['post'])
+    def rechazar(self, request, pk=None):
+        return self._revisar(request, False)
 
 class CategoriaViewSet(viewsets.ModelViewSet):
     queryset = Categoria.objects.all()
@@ -322,6 +498,13 @@ class MovimientoViewSet(viewsets.ModelViewSet):
                     defaults={'rol': 'ADMINISTRADOR'}
                 )
 
+            if lote.bloqueado and tipo_movimiento in ['CONSUMO', 'TRASLADO']:
+                registrar_log('INVENTARIO', f'Consumo rechazado: lote {lote.numero_lote} bloqueado', usuario=request.user,
+                              detalle=f'Motivo del bloqueo: {lote.motivo_bloqueo}', resultado='ERROR', request=request)
+                return Response({
+                    'error': f'El lote {lote.numero_lote} está bloqueado ({lote.motivo_bloqueo}). No se puede consumir.'
+                }, status=status.HTTP_400_BAD_REQUEST)
+
             if tipo_movimiento in ['CONSUMO', 'MERMA_PERDIDA', 'MERMA_VENCIMIENTO']:
                 if lote.cantidad_actual < cantidad:
                     return Response({
@@ -354,136 +537,190 @@ class MovimientoViewSet(viewsets.ModelViewSet):
 
 class OrdenCompraViewSet(AuditoriaAccesoMixin, viewsets.ModelViewSet):
     modulo_auditoria = 'Órdenes de Compra'
-    queryset = OrdenCompra.objects.all().order_by('-fecha_creacion')
     serializer_class = OrdenCompraSerializer
+    http_method_names = ['get', 'post', 'head', 'options']  # las órdenes cambian solo vía acciones
+
+    def get_queryset(self):
+        return (
+            OrdenCompra.objects.all().order_by('-fecha_creacion')
+            .select_related('proveedor', 'creado_por__user')
+            .prefetch_related('detalles__producto', 'lotes__producto')
+        )
+
+    def get_permissions(self):
+        if self.action in ('list', 'retrieve', 'recepciones'):
+            return [IsAuthenticated()]
+        return [IsAuthenticated(), EsGestorInventario()]
+
+    def create(self, request, *args, **kwargs):
+        return self.crear_manual(request)
+
+    def _perfil(self, request):
+        perfil = getattr(request.user, 'perfil', None)
+        if not perfil:
+            raise servicios.ErrorNegocio('Tu usuario no tiene un perfil asociado.')
+        return perfil
 
     @action(detail=False, methods=['post'], url_path='generar-sugerencias')
     def generar_sugerencias(self, request):
-        productos = Producto.objects.filter(activo=True)
-        criticos_por_proveedor = {}
+        """
+        Agrupa por proveedor los insumos críticos cuyo stock + lo ya pedido
+        no alcanza el mínimo, y crea un borrador por proveedor.
+        """
+        try:
+            perfil = self._perfil(request)
+        except servicios.ErrorNegocio as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        por_proveedor, sin_proveedor = {}, []
+        for c in servicios.detalle_criticos():
+            if c['cubierto_por_pedidos'] or c['cantidad_sugerida'] <= 0:
+                continue
+            if not c['proveedor_id']:
+                sin_proveedor.append(c['nombre'])
+                continue
+            por_proveedor.setdefault(c['proveedor_id'], []).append(c)
 
-        proveedor_def, _ = Proveedor.objects.get_or_create(
-            rut_empresa="77.777.777-7",
-            defaults={
-                'nombre_fantasia': 'Proveedor Central Clínico',
-                'contacto_nombre': 'Ejecutivo de Ventas',
-                'email': 'ventas@proveedor.cl',
-                'telefono': '+56912345678'
-            }
-        )
+        if not por_proveedor:
+            msg = 'No hay insumos críticos sin pedido pendiente.'
+            if sin_proveedor:
+                msg += f' Sin proveedor habitual: {", ".join(sin_proveedor)}.'
+            return Response({'error': msg}, status=status.HTTP_400_BAD_REQUEST)
 
-        for p in productos:
-            stock_total = p.lotes.aggregate(total=Coalesce(Sum('cantidad_actual'), 0))['total']
-            
-            if stock_total <= p.stock_minimo:
-                prov = p.proveedor_habitual or proveedor_def
-                if prov.id not in criticos_por_proveedor:
-                    criticos_por_proveedor[prov.id] = []
-                
-                criticos_por_proveedor[prov.id].append({
-                    'producto': p,
-                    'cantidad_sugerida': max(p.stock_minimo * 2, 10)
-                })
-
-        if not criticos_por_proveedor:
-            return Response({
-                'error': 'No hay productos en stock crítico para generar sugerencias.'
-            }, status=status.HTTP_400_BAD_REQUEST)
-
-        perfil_usuario = getattr(request.user, 'perfil', None) or PerfilUsuario.objects.first()
-        if not perfil_usuario:
-            user_def, _ = User.objects.get_or_create(username='sistema_maro')
-            perfil_usuario, _ = PerfilUsuario.objects.get_or_create(user=user_def, defaults={'rol': 'ADMINISTRADOR'})
-
-        ordenes_creadas = []
+        creadas = []
         with transaction.atomic():
-            for prov_id, items in criticos_por_proveedor.items():
-                orden = OrdenCompra.objects.create(
-                    proveedor_id=prov_id,
-                    creado_por=perfil_usuario,
-                    estado='borrador'
+            for prov_id, items in por_proveedor.items():
+                orden = servicios.crear_orden(
+                    Proveedor.objects.get(pk=prov_id), perfil,
+                    [(Producto.objects.get(pk=c['id']), c['cantidad_sugerida'], Decimal(str(c['costo_sugerido']))) for c in items],
                 )
-                for item in items:
-                    prod = item['producto']
-                    cant = item['cantidad_sugerida']
-                    Lote.objects.create(
-                        producto=prod,
-                        orden_compra=orden,
-                        numero_lote=f"PENDIENTE-OC-{orden.id}",
-                        fecha_compra=timezone.now().date(),
-                        fecha_vencimiento=timezone.now().date() + timezone.timedelta(days=365),
-                        costo_unitario=0.0,
-                        cantidad_inicial=cant,
-                        cantidad_actual=0,
-                        agotado=True
-                    )
-                ordenes_creadas.append(orden.id)
+                creadas.append(orden.id)
+        registrar_log('INVENTARIO', 'Sugerencia automática de compra', usuario=request.user,
+                      detalle=f'Órdenes borrador creadas: {creadas}.', request=request)
+        data = self.get_serializer(self.get_queryset().filter(id__in=creadas), many=True).data
+        return Response(data, status=status.HTTP_201_CREATED)
 
-        ordenes = OrdenCompra.objects.filter(id__in=ordenes_creadas)
-        serializer = self.get_serializer(ordenes, many=True)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    @action(detail=False, methods=['post'], url_path='crear-manual')
+    def crear_manual(self, request):
+        """Crea un borrador: {proveedor, items: [{producto, cantidad, costo_unitario}]}."""
+        proveedor = Proveedor.objects.filter(pk=request.data.get('proveedor')).first()
+        if not proveedor:
+            return Response({'error': 'Selecciona un proveedor válido.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            items = servicios.validar_items(request.data.get('items') or [])
+            orden = servicios.crear_orden(proveedor, self._perfil(request), items)
+        except servicios.ErrorNegocio as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        total = sum(c * k for _, c, k in items)
+        registrar_log(
+            'INVENTARIO', f'Orden de compra manual #{orden.id} creada', usuario=request.user,
+            detalle=f'Proveedor: {proveedor.nombre_fantasia}; ítems: {len(items)}; total estimado: ${total:,.0f}.',
+            request=request,
+        )
+        return Response(self.get_serializer(self.get_queryset().get(pk=orden.pk)).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['post'], url_path='lineas')
+    def completar_lineas(self, request, pk=None):
+        """'Completar orden': reemplaza las líneas de un borrador."""
+        orden = self.get_object()
+        try:
+            items = servicios.validar_items(request.data.get('items') or [])
+            servicios.reemplazar_lineas(orden, items)
+        except servicios.ErrorNegocio as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        registrar_log('INVENTARIO', f'Orden de compra #{orden.id} completada', usuario=request.user,
+                      detalle=f'Líneas registradas: {len(items)}.', request=request)
+        return Response(self.get_serializer(self.get_queryset().get(pk=orden.pk)).data)
 
     @action(detail=True, methods=['post'])
     def cambiar_estado(self, request, pk=None):
-        orden = self.get_object()
         nuevo_estado = request.data.get('estado')
-        if nuevo_estado not in ['borrador', 'enviada', 'recibida', 'cancelada']:
+        if nuevo_estado == 'recibida':
+            return Response({'error': 'Registra la recepción por línea con la acción "Recibir".'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if nuevo_estado not in ('enviada', 'cancelada'):
             return Response({'error': 'Estado inválido.'}, status=status.HTTP_400_BAD_REQUEST)
 
         with transaction.atomic():
+            orden = OrdenCompra.objects.select_for_update().get(pk=self.get_object().pk)
+            try:
+                if nuevo_estado == 'enviada':
+                    servicios.validar_envio(orden)
+                elif orden.estado not in ('borrador', 'enviada', 'parcial'):
+                    raise servicios.ErrorNegocio('Esta orden ya no se puede cancelar.')
+            except servicios.ErrorNegocio as e:
+                registrar_log('INVENTARIO', f'Cambio de estado rechazado OC #{orden.id}', usuario=request.user,
+                              detalle=f'{orden.estado} → {nuevo_estado}: {e}', resultado='ERROR', request=request)
+                return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            anterior = orden.estado
             orden.estado = nuevo_estado
-            
-            if nuevo_estado == 'enviada':
-                destino_correo = "alonsorodriguezcaceres@gmail.com"
-                
-                items_detalle = ""
-                for lote in orden.lotes.all():
-                    items_detalle += f" - {lote.producto.nombre}: {lote.cantidad_inicial} unidades\n"
+            orden.save(update_fields=['estado'])
 
-                asunto = f"[SIMULACIÓN] Nueva Orden de Compra #{orden.id} - Clínica Dental"
-                mensaje = f"""
-Estimado Proveedor ({orden.proveedor.nombre_fantasia}),
-Se ha generado una nueva Orden de Compra por quiebre/stock crítico en nuestro inventario.
-Detalles de la Orden #{orden.id}:
-
-Fecha de emisión: {orden.fecha_creacion.strftime('%d/%m/%Y %H:%M')}
-Proveedor de destino: {orden.proveedor.nombre_fantasia}
-Creado por: {orden.creado_por.user.get_full_name() or orden.creado_por.user.username}
-Insumos solicitados:
-
-{items_detalle}
-Por favor confirmar la recepción y procesar el despacho a la brevedad.
-Atentamente,
-Sistema de Gestión e Inventario Clínico MARO
-"""
+        if nuevo_estado == 'enviada':
+            items = "".join(
+                f" - {d.producto.nombre}: {d.cantidad} unidades\n" for d in orden.lineas_validas().select_related('producto')
+            )
+            try:
                 send_mail(
-                    asunto,
-                    mensaje,
-                    settings.DEFAULT_FROM_EMAIL if hasattr(settings, 'DEFAULT_FROM_EMAIL') else 'no-reply@maroclinica.cl',
-                    [destino_correo],
-                    fail_silently=False,
+                    f"[SIMULACIÓN] Nueva Orden de Compra #{orden.id} - Clínica Dental",
+                    f"Estimado Proveedor ({orden.proveedor.nombre_fantasia}),\n"
+                    f"Se ha generado la Orden de Compra #{orden.id}.\n\n"
+                    f"Fecha de emisión: {orden.fecha_creacion.strftime('%d/%m/%Y %H:%M')}\n"
+                    f"Insumos solicitados:\n{items}\n"
+                    "Atentamente,\nSistema de Gestión e Inventario Clínico MARO",
+                    getattr(settings, 'DEFAULT_FROM_EMAIL', None) or 'no-reply@maroclinica.cl',
+                    ["alonsorodriguezcaceres@gmail.com"],
+                    fail_silently=True,
                 )
-            elif nuevo_estado == 'recibida':
-                orden.fecha_recepcion = timezone.now()
-                for lote in orden.lotes.all():
-                    if lote.cantidad_actual == 0:
-                        lote.cantidad_actual = lote.cantidad_inicial
-                        lote.agotado = False
-                        lote.numero_lote = f"LOTE-OC{orden.id}-{lote.id}"
-                        lote.save()
+            except Exception:  # el correo nunca debe impedir el cambio de estado
+                pass
 
-                        perfil_usuario = getattr(request.user, 'perfil', None) or PerfilUsuario.objects.first()
-                        MovimientoInventario.objects.create(
-                            lote=lote,
-                            usuario=perfil_usuario,
-                            tipo_movimiento='ENTRADA',
-                            cantidad=lote.cantidad_inicial,
-                            motivo_perdida=f"Recepción de Orden de Compra #{orden.id}"
-                        )
-            orden.save()
+        registrar_log('INVENTARIO', f'Orden de compra #{orden.id}: {anterior} → {nuevo_estado}',
+                      usuario=request.user, detalle=f'Proveedor: {orden.proveedor.nombre_fantasia}.', request=request)
+        return Response(self.get_serializer(self.get_queryset().get(pk=orden.pk)).data)
 
-        serializer = self.get_serializer(orden)
-        return Response(serializer.data)
+    @action(detail=True, methods=['post'])
+    def recibir(self, request, pk=None):
+        """
+        Recepción parcial por línea:
+        {clave, observacion?, lineas: [{detalle, cantidad, numero_lote, fecha_vencimiento, costo_unitario}]}
+        La misma ``clave`` (doble clic / reintento) no ingresa stock dos veces.
+        """
+        orden = self.get_object()
+        try:
+            recepcion, creada = servicios.recibir_orden(
+                orden.pk, self._perfil(request), request.data.get('clave'),
+                request.data.get('lineas'), request.data.get('observacion', ''),
+            )
+        except servicios.ErrorNegocio as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        if creada:
+            resumen = '; '.join(
+                f'{l.detalle.producto.nombre}: {l.cantidad} u. (lote {l.lote.numero_lote})'
+                for l in recepcion.lineas.select_related('detalle__producto', 'lote')
+            )
+            orden.refresh_from_db()
+            registrar_log('INVENTARIO', f'Recepción de OC #{orden.id} ({orden.get_estado_display().lower()})',
+                          usuario=request.user, detalle=resumen, request=request)
+        data = self.get_serializer(self.get_queryset().get(pk=orden.pk)).data
+        data['recepcion_id'] = recepcion.id
+        data['recepcion_duplicada'] = not creada
+        return Response(data, status=status.HTTP_201_CREATED if creada else status.HTTP_200_OK)
+
+    @action(detail=True, methods=['get'])
+    def recepciones(self, request, pk=None):
+        orden = self.get_object()
+        return Response([{
+            'id': r.id,
+            'fecha': r.fecha,
+            'usuario': r.usuario.user.get_full_name() or r.usuario.user.username,
+            'observacion': r.observacion,
+            'lineas': [{
+                'producto': l.detalle.producto.nombre, 'cantidad': l.cantidad,
+                'lote_id': l.lote_id, 'numero_lote': l.lote.numero_lote,
+                'fecha_vencimiento': l.lote.fecha_vencimiento,
+            } for l in r.lineas.select_related('detalle__producto', 'lote')],
+        } for r in orden.recepciones.select_related('usuario__user')])
 
 class AlertaViewSet(viewsets.ViewSet):
     def _obtener_ids_stock_critico(self):
@@ -494,6 +731,11 @@ class AlertaViewSet(viewsets.ViewSet):
             if total_stock <= p.stock_minimo:
                 criticos_ids.append(p.id)
         return criticos_ids
+
+    @action(detail=False, methods=['get'])
+    def criticos(self, request):
+        """Insumos bajo mínimo: cuánto falta y qué órdenes pendientes ya los cubren."""
+        return Response(servicios.detalle_criticos())
 
     @action(detail=False, methods=['get'], url_path='stock-critico')
     def stock_critico(self, request):
@@ -715,30 +957,61 @@ class CargaMasivaViewSet(viewsets.ViewSet):
 
     @action(detail=False, methods=['get'], url_path='exportar-inventario')
     def exportar_inventario(self, request):
-        lotes = Lote.objects.all().select_related('producto', 'producto__categoria')
-        data = []
+        lotes = (
+            Lote.objects.select_related('producto', 'producto__categoria')
+            .order_by('producto__nombre', 'fecha_vencimiento')
+        )
+        hoy = timezone.localdate()
+        limite = hoy + timezone.timedelta(days=30)
 
-        for l in lotes:
-            data.append({
-                'ID Lote': l.id,
-                'Producto': l.producto.nombre,
-                'Categoría': l.producto.categoria.nombre if l.producto.categoria else 'N/A',
-                'N° Lote': l.numero_lote,
-                'Cantidad Inicial': l.cantidad_inicial,
-                'Cantidad Actual': l.cantidad_actual,
-                'Costo Unitario ($)': l.costo_unitario,
-                'Fecha Vencimiento': l.fecha_vencimiento.strftime('%d/%m/%Y') if l.fecha_vencimiento else '',
-                'Agotado': 'Sí' if l.agotado else 'No'
-            })
+        def estado_lote(l):
+            if l.agotado or l.cantidad_actual <= 0:
+                return 'Agotado'
+            if l.fecha_vencimiento and l.fecha_vencimiento < hoy:
+                return 'Vencido'
+            if l.fecha_vencimiento and l.fecha_vencimiento <= limite:
+                return 'Por vencer'
+            return 'Vigente'
 
-        df = pd.DataFrame(data)
-        response = HttpResponse(content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-        response['Content-Disposition'] = 'attachment; filename="inventario_clinica_maro.xlsx"'
-        
-        with pd.ExcelWriter(response, engine='openpyxl') as writer:
-            df.to_excel(writer, index=False, sheet_name='Stock Actual')
+        columnas = [
+            Columna('ID Lote', 9, 'centro'),
+            Columna('Producto', 38),
+            Columna('Categoría', 22),
+            Columna('N° Lote', 16, 'centro'),
+            Columna('Cantidad Inicial', 12, 'entero', total=True),
+            Columna('Cantidad Actual', 12, 'entero', total=True),
+            Columna('Costo Unitario', 14, 'moneda'),
+            Columna('Valor en Stock', 16, 'moneda', total=True),
+            Columna('Fecha Vencimiento', 14, 'fecha'),
+            Columna('Estado', 13, 'centro', resaltar=lambda v: {
+                'Vigente': 'ok', 'Por vencer': 'aviso', 'Vencido': 'alerta', 'Agotado': 'alerta',
+            }.get(v)),
+        ]
+        filas = [[
+            l.id,
+            l.producto.nombre,
+            l.producto.categoria.nombre if l.producto.categoria else 'Sin categoría',
+            l.numero_lote,
+            l.cantidad_inicial,
+            l.cantidad_actual,
+            float(l.costo_unitario or 0),
+            float(l.costo_unitario or 0) * l.cantidad_actual,
+            a_fecha(l.fecha_vencimiento),
+            estado_lote(l),
+        ] for l in lotes]
 
-        return response
+        wb = construir_libro(
+            'Reporte de Inventario · Stock por Lote',
+            columnas, filas,
+            hoja='Stock Actual',
+            subtitulo=f'{len(filas)} lotes registrados',
+            usuario=request.user,
+        )
+        registrar_log(
+            'INVENTARIO', 'Exportación de inventario a Excel', usuario=request.user,
+            detalle=f'Lotes exportados: {len(filas)}.', request=request,
+        )
+        return respuesta_excel(wb, f'inventario_clinica_maro_{hoy.strftime("%Y%m%d")}.xlsx')
 
 class AuditoriaPagination(PageNumberPagination):
     page_size = 50
@@ -752,7 +1025,8 @@ class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
     Soporta filtros: search, categoria, resultado, usuario, accion, desde, hasta.
     """
     serializer_class = RegistroAuditoriaSerializer
-    permission_classes = [IsAuthenticated]
+    # Listado, resumen y exportación: solo ADMINISTRADOR
+    permission_classes = [IsAuthenticated, EsAdministrador]
     pagination_class = AuditoriaPagination
 
     def get_queryset(self):
@@ -776,6 +1050,10 @@ class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
         usuario_id = self.request.query_params.get('usuario')
         if usuario_id:
             qs = qs.filter(usuario_id=usuario_id)
+
+        if self.request.query_params.get('grupo') == 'inventario_compras':
+            # "Cambios de inventario y compras": todo lo que altera stock u órdenes
+            qs = qs.filter(categoria='INVENTARIO').exclude(accion__istartswith='Acceso al módulo')
 
         accion = self.request.query_params.get('accion')
         if accion:
@@ -805,25 +1083,121 @@ class AuditoriaViewSet(viewsets.ReadOnlyModelViewSet):
             detalle=f'Registros exportados a Excel: {qs.count()}.',
             request=request,
         )
-        data = [{
-            'Fecha y Hora': r.fecha_hora.strftime('%d/%m/%Y %H:%M:%S'),
-            'Categoría': r.get_categoria_display(),
-            'Acción': r.accion,
-            'Usuario': (r.usuario.get_full_name() or r.usuario.username) if r.usuario else 'Sistema',
-            'Rol': getattr(getattr(r.usuario, 'perfil', None), 'rol', 'N/A') if r.usuario else 'N/A',
-            'Detalle': r.detalle or '',
-            'Resultado': r.get_resultado_display(),
-            'IP': r.ip or '',
-        } for r in qs]
+        columnas = [
+            Columna('Fecha y Hora', 20, 'fecha_hora'),
+            Columna('Categoría', 16, 'centro'),
+            Columna('Acción', 40),
+            Columna('Usuario', 24),
+            Columna('Rol', 16, 'centro'),
+            Columna('Detalle', 70),
+            Columna('Resultado', 11, 'centro', resaltar=lambda v: 'alerta' if v == 'Error' else 'ok'),
+            Columna('IP', 16, 'centro'),
+        ]
+        filas = [[
+            r.fecha_hora,
+            r.get_categoria_display(),
+            r.accion,
+            (r.usuario.get_full_name() or r.usuario.username) if r.usuario else 'Sistema',
+            getattr(getattr(r.usuario, 'perfil', None), 'rol', 'N/A') if r.usuario else 'N/A',
+            r.detalle or '',
+            r.get_resultado_display(),
+            r.ip or '',
+        ] for r in qs]
 
-        df = pd.DataFrame(data)
-        response = HttpResponse(
-            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        p = request.query_params
+        alcance = []
+        if p.get('desde') or p.get('hasta'):
+            alcance.append(f"Período: {p.get('desde') or 'inicio'} a {p.get('hasta') or 'hoy'}")
+        if p.get('categoria'):
+            alcance.append(f"Categoría: {p.get('categoria').title()}")
+        if p.get('resultado'):
+            alcance.append(f"Resultado: {p.get('resultado').title()}")
+        alcance.append(f'{len(filas)} registros')
+
+        wb = construir_libro(
+            'Bitácora de Auditoría del Sistema', columnas, filas,
+            hoja='Auditoría', subtitulo=' · '.join(alcance), usuario=request.user,
         )
-        response['Content-Disposition'] = 'attachment; filename="auditoria_clinica_maro.xlsx"'
-        with pd.ExcelWriter(response, engine='openpyxl') as writer:
-            df.to_excel(writer, index=False, sheet_name='Auditoría')
-        return response
+        return respuesta_excel(wb, f'auditoria_clinica_maro_{timezone.localdate().strftime("%Y%m%d")}.xlsx')
+
+    @action(detail=False, methods=['get'], url_path='resumen')
+    def resumen(self, request):
+        """
+        Indicadores de monitoreo sobre los mismos filtros del listado:
+        totales, actividad por usuario, serie diaria y distribución por categoría.
+        """
+        qs = self.get_queryset()
+
+        totales = qs.aggregate(
+            eventos=Count('id'),
+            errores=Count('id', filter=Q(resultado='ERROR')),
+            usuarios=Count('usuario', distinct=True),
+            logins_ok=Count('id', filter=Q(
+                categoria='AUTENTICACION', resultado='EXITO', accion__istartswith='Inicio de sesión exitoso')),
+            # Solo intentos de ingreso (contraseña u OTP de login), no la recuperación de contraseña
+            logins_error=Count('id', filter=Q(categoria='AUTENTICACION', resultado='ERROR') & (
+                Q(accion__istartswith='Inicio de sesión fallido') | Q(accion__istartswith='Verificación MFA fallida'))),
+            cambios_inventario=Count('id', filter=Q(categoria='INVENTARIO')),
+        )
+
+        por_usuario = []
+        agregados = (
+            qs.values('usuario')
+            .annotate(total=Count('id'), errores=Count('id', filter=Q(resultado='ERROR')), ultima=Max('fecha_hora'))
+            .order_by('-ultima')[:25]
+        )
+        usuarios = {
+            u.id: u for u in User.objects.filter(id__in=[a['usuario'] for a in agregados if a['usuario']])
+            .select_related('perfil')
+        }
+        for a in agregados:
+            u = usuarios.get(a['usuario'])
+            ultimo = qs.filter(usuario=a['usuario']).order_by('-fecha_hora').values('accion', 'ip').first() or {}
+            por_usuario.append({
+                'usuario_id': a['usuario'],
+                'nombre': (u.get_full_name() or u.username) if u else 'Sistema',
+                'username': u.username if u else 'sistema',
+                'rol': getattr(getattr(u, 'perfil', None), 'rol', 'N/A') if u else 'SISTEMA',
+                'total': a['total'],
+                'errores': a['errores'],
+                'ultima_actividad': a['ultima'],
+                'ultima_accion': ultimo.get('accion'),
+                'ultima_ip': ultimo.get('ip'),
+            })
+
+        # Serie diaria (por defecto últimos 14 días si no hay rango)
+        hoy = timezone.localdate()
+        desde = request.query_params.get('desde')
+        hasta = request.query_params.get('hasta')
+        try:
+            f_hasta = datetime.date.fromisoformat(hasta) if hasta else hoy
+            f_desde = datetime.date.fromisoformat(desde) if desde else f_hasta - datetime.timedelta(days=13)
+        except ValueError:
+            f_hasta, f_desde = hoy, hoy - datetime.timedelta(days=13)
+        if (f_hasta - f_desde).days > 90:
+            f_desde = f_hasta - datetime.timedelta(days=90)
+
+        diarios = {
+            r['dia']: r for r in qs.filter(fecha_hora__date__gte=f_desde, fecha_hora__date__lte=f_hasta)
+            .annotate(dia=TruncDate('fecha_hora'))
+            .values('dia')
+            .annotate(exito=Count('id', filter=Q(resultado='EXITO')), error=Count('id', filter=Q(resultado='ERROR')))
+        }
+        serie = []
+        d = f_desde
+        while d <= f_hasta:
+            r = diarios.get(d, {})
+            serie.append({'fecha': d.isoformat(), 'exito': r.get('exito', 0), 'error': r.get('error', 0)})
+            d += datetime.timedelta(days=1)
+
+        por_categoria = list(qs.values('categoria').annotate(total=Count('id')).order_by('-total'))
+
+        return Response({
+            'totales': totales,
+            'por_usuario': por_usuario,
+            'serie_diaria': serie,
+            'por_categoria': por_categoria,
+        })
 
 
 class KitDetalleViewSet(viewsets.ModelViewSet):
@@ -851,6 +1225,54 @@ class KitProcedimientoViewSet(AuditoriaAccesoMixin, viewsets.ModelViewSet):
     queryset = KitProcedimiento.objects.all().order_by('nombre')
     serializer_class = KitProcedimientoSerializer
 
+    @action(detail=True, methods=['get'])
+    def disponibilidad(self, request, pk=None):
+        """Kits completos posibles, insumo limitante y faltantes para ?cantidad=N."""
+        try:
+            cantidad = max(1, min(int(request.query_params.get('cantidad', 1)), 1000))
+        except ValueError:
+            cantidad = 1
+        return Response(servicios.disponibilidad_kit(self.get_object(), cantidad))
+
+    @action(detail=True, methods=['post'], url_path='generar-borrador',
+            permission_classes=[IsAuthenticated, EsGestorInventario])
+    def generar_borrador(self, request, pk=None):
+        """
+        Lleva a borradores de compra los faltantes netos (ya descontado lo pedido)
+        para preparar ``cantidad`` kits. Un borrador por proveedor; los insumos sin
+        proveedor habitual usan ``proveedor`` si se envía.
+        """
+        kit = self.get_object()
+        perfil = getattr(request.user, 'perfil', None)
+        try:
+            cantidad = max(1, min(int(request.data.get('cantidad', 1)), 1000))
+        except (TypeError, ValueError):
+            return Response({'error': 'Cantidad inválida.'}, status=status.HTTP_400_BAD_REQUEST)
+        disp = servicios.disponibilidad_kit(kit, cantidad)
+        faltantes = [f for f in disp['insumos'] if f['faltante_neto'] > 0]
+        if not faltantes:
+            return Response({'error': 'No hay faltantes netos: el stock y lo ya pedido alcanzan.'}, status=status.HTTP_400_BAD_REQUEST)
+        prov_defecto = Proveedor.objects.filter(pk=request.data.get('proveedor')).first() if request.data.get('proveedor') else None
+        sin_prov = [f['producto_nombre'] for f in faltantes if not f['proveedor_id'] and not prov_defecto]
+        if sin_prov:
+            return Response({'error': f'Elige un proveedor para: {", ".join(sin_prov)}.', 'sin_proveedor': sin_prov},
+                            status=status.HTTP_400_BAD_REQUEST)
+        grupos = {}
+        for f in faltantes:
+            grupos.setdefault(f['proveedor_id'] or prov_defecto.id, []).append(f)
+        creadas = []
+        with transaction.atomic():
+            for prov_id, items in grupos.items():
+                orden = servicios.crear_orden(Proveedor.objects.get(pk=prov_id), perfil, [
+                    (Producto.objects.get(pk=f['producto_id']), f['faltante_neto'],
+                     servicios.ultimo_costo(Producto.objects.get(pk=f['producto_id']))) for f in items
+                ])
+                creadas.append(orden.id)
+        registrar_log('INVENTARIO', f'Borrador de compra desde kit "{kit.nombre}"', usuario=request.user,
+                      detalle=f'Para {cantidad} kit(s). Órdenes creadas: {creadas}.', request=request)
+        return Response({'ordenes': creadas, 'disponibilidad': servicios.disponibilidad_kit(kit, cantidad)},
+                        status=status.HTTP_201_CREATED)
+
     @action(detail=True, methods=['post'], url_path='consumir')
     def consumir_kit(self, request, pk=None):
         kit = self.get_object()
@@ -866,11 +1288,8 @@ class KitProcedimientoViewSet(AuditoriaAccesoMixin, viewsets.ModelViewSet):
                     cantidad_restante_por_descontar = detalle.cantidad_necesaria
                     
                     # Buscamos los lotes del producto que tengan stock, ordenados por fecha_vencimiento (FEFO)
-                    lotes_disponibles = Lote.objects.select_for_update().filter(
-                        producto=detalle.producto,
-                        cantidad_actual__gt=0,
-                        agotado=False
-                    ).order_by('fecha_vencimiento')
+                    # FEFO solo sobre lotes utilizables: excluye bloqueados y vencidos
+                    lotes_disponibles = servicios.lotes_utilizables([detalle.producto_id], para_actualizar=True)
 
                     for lote in lotes_disponibles:
                         if cantidad_restante_por_descontar == 0:
@@ -913,17 +1332,7 @@ class KitProcedimientoViewSet(AuditoriaAccesoMixin, viewsets.ModelViewSet):
 # ---------------------------------------------------------------------------
 # PERMISOS ESPECÍFICOS DE ADMINISTRACIÓN
 # ---------------------------------------------------------------------------
-class EsAdministrador(BasePermission):
-    """Permite el acceso únicamente a usuarios con rol ADMINISTRADOR o superuser."""
-    message = 'Solo un administrador puede realizar esta acción.'
-
-    def has_permission(self, request, view):
-        if not (request.user and request.user.is_authenticated):
-            return False
-        if request.user.is_superuser:
-            return True
-        perfil = getattr(request.user, 'perfil', None)
-        return bool(perfil and perfil.rol == 'ADMINISTRADOR')
+# EsAdministrador se movió a inventario/permisos.py
 
 
 # ---------------------------------------------------------------------------

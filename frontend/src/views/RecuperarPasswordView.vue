@@ -1,8 +1,8 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-slate-100 to-brand-50 p-4">
-    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200/80">
+  <div class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass-strong p-8 rounded-[32px] w-full max-w-md animate-slide-up">
       <div class="text-center mb-5">
-        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-brand-50 text-brand-600 mb-3">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl glass-brand mb-3 animate-float">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
           </svg>
@@ -16,13 +16,14 @@
         <span
           v-for="n in 3"
           :key="n"
-          class="flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-bold transition"
-          :class="n <= paso ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-400'"
+          class="flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-bold transition-all duration-500"
+          :class="n <= paso ? 'glass-brand scale-110' : 'bg-white/70 text-slate-400 ring-1 ring-slate-200/70'"
         >{{ n }}</span>
       </div>
 
       <!-- PASO 1: Correo -->
-      <form v-if="paso === 1" @submit.prevent="enviarCodigo" class="space-y-4">
+      <Transition name="paso" mode="out-in">
+      <form v-if="paso === 1" key="p1" @submit.prevent="enviarCodigo" class="space-y-4">
         <p class="text-xs text-slate-500 text-center">
           Ingresa el correo asociado a tu cuenta para recibir un código de verificación.
         </p>
@@ -37,7 +38,7 @@
           />
         </div>
 
-        <p v-if="authStore.recoveryError" class="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-lg text-center">
+        <p v-if="authStore.recoveryError" class="bg-rose-50/80 border border-rose-200/80 text-rose-700 text-xs p-3 rounded-2xl text-center animate-slide-up">
           {{ authStore.recoveryError }}
         </p>
 
@@ -53,7 +54,7 @@
       </form>
 
       <!-- PASO 2: OTP -->
-      <form v-else-if="paso === 2" @submit.prevent="verificarCodigo" class="space-y-4">
+      <form v-else-if="paso === 2" key="p2" @submit.prevent="verificarCodigo" class="space-y-4">
         <p class="text-xs text-slate-500 text-center">
           Enviamos un código de 6 dígitos a
           <span class="font-semibold text-slate-700">{{ email }}</span>
@@ -73,7 +74,7 @@
           />
         </div>
 
-        <p v-if="authStore.recoveryError" class="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-lg text-center">
+        <p v-if="authStore.recoveryError" class="bg-rose-50/80 border border-rose-200/80 text-rose-700 text-xs p-3 rounded-2xl text-center animate-slide-up">
           {{ authStore.recoveryError }}
         </p>
 
@@ -85,14 +86,14 @@
           <button type="button" @click="paso = 1" class="text-slate-500 hover:text-slate-700 underline">
             ← Cambiar correo
           </button>
-          <button type="button" @click="enviarCodigo" class="text-blue-600 hover:text-blue-800 underline">
+          <button type="button" @click="enviarCodigo" class="text-sky-700 hover:text-sky-900 underline">
             Reenviar código
           </button>
         </div>
       </form>
 
       <!-- PASO 3: Nueva contraseña -->
-      <form v-else @submit.prevent="restablecer" class="space-y-4">
+      <form v-else key="p3" @submit.prevent="restablecer" class="space-y-4">
         <p class="text-xs text-slate-500 text-center">
           Define una nueva contraseña segura (mínimo 8 caracteres).
         </p>
@@ -124,7 +125,7 @@
         <p v-if="validacionLocal" class="bg-amber-50 border border-amber-200 text-amber-700 text-xs p-3 rounded-lg text-center">
           {{ validacionLocal }}
         </p>
-        <p v-if="authStore.recoveryError" class="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-lg text-center">
+        <p v-if="authStore.recoveryError" class="bg-rose-50/80 border border-rose-200/80 text-rose-700 text-xs p-3 rounded-2xl text-center animate-slide-up">
           {{ authStore.recoveryError }}
         </p>
 
@@ -132,6 +133,7 @@
           {{ authStore.recoveryLoading ? 'Actualizando...' : 'Actualizar contraseña' }}
         </button>
       </form>
+      </Transition>
     </div>
   </div>
 </template>

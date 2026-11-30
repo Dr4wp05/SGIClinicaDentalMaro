@@ -400,3 +400,103 @@ Fecha: 2026-11-29
    - Etapa 5: Terraform (EC2 + RDS + SG), Nginx + SSL, `.env.prod`,
      `DEBUG=False` y build de Vite. Es el único bloque a atacar.
 =============================================================================
+
+=============================================================================
+SESIÓN: REDISEÑO GLASS, COMPRAS CON RECEPCIÓN PARCIAL, LOTES Y PUESTA EN MARCHA
+Fecha: 2026-11-30
+=============================================================================
+
+1. Frontend - rediseño "Glass"
+   - Sistema de diseño en `frontend/src/style.css`: superficies de vidrio,
+     paleta de la clínica (azul sky + navy), una sola fuente (Plus Jakarta Sans),
+     modo claro/oscuro con interruptor en el sidebar (`ThemeToggle.vue`,
+     `useTheme.js`) y soporte de "reducir movimiento".
+   - Sidebar flotante, colapsable, filtrado por rol; Dashboard rediseñado
+     (anillo de salud, calendario de vencimientos, KPIs con contadores y
+     sparklines); Panel BI con gráficos animados (`lib/chartTheme.js`).
+   - Componentes nuevos: StatCard, Sparkline, RingProgress, LectorIndicador,
+     CampanaAlertas.
+   - Excel corporativo (backend `inventario/excel.py`) en exportación de
+     inventario y auditoría.
+
+2. Compras y recepción parcial
+   - Modelo `DetalleOrdenCompra` (líneas reales de la orden). Las órdenes antes
+     guardaban sus líneas como lotes "PENDIENTE-OC-*".
+   - Migraciones 0005 (reconciliación de esquema) y 0006 (paso de líneas al
+     detalle, idempotente). En bases creadas con la rama antigua dan DEFAULT a
+     columnas heredadas NOT NULL y adoptan la tabla de detalle existente sin
+     borrar datos. Ver causa en punto 9.
+   - "Completar orden" para borradores sin líneas válidas; Django rechaza el
+     envío de una orden sin líneas válidas. Órdenes históricas sin detalle
+     quedan marcadas "Revisar".
+   - Recepción por línea (lote, vencimiento, costo) con saldo pendiente y estado
+     "parcial". Idempotente por clave (`RecepcionCompra.clave` única + bloqueo de
+     la orden): doble clic o reintento registran una sola recepción.
+   - Orden manual, sugerencia automática considerando lo ya pedido.
+
+3. Alertas con acción
+   - Vista Alertas (`/alertas?tipo=criticos|vencidos|por_vencer`): críticos con
+     faltante y órdenes pendientes antes de sugerir compra; retiro y bloqueo de
+     lotes. Campana de alertas en el Dashboard con el mismo conteo del resumen.
+
+4. Lotes y conteo físico
+   - Vista Trazabilidad y conteo (`/lotes`): origen, recepción, saldo,
+     movimientos, consumos en kits, conteos e historial.
+   - Bloqueo/desbloqueo con motivo (modelo `EventoLote`, historial conservado).
+     Lote bloqueado excluido del consumo manual y del FEFO.
+   - Conteo físico (`ConteoFisico`): registra diferencia; el stock solo cambia
+     al aprobar un ADMINISTRADOR (movimiento AJUSTE).
+
+5. Kits
+   - Disponibilidad: kits completos con stock utilizable (sin bloqueados ni
+     vencidos), insumo limitante y faltantes para N kits; llevar faltantes netos
+     (descontando lo pedido) a borradores de compra.
+   - CAMBIO DE COMPORTAMIENTO: el consumo FEFO de kits ya no usa lotes vencidos.
+
+6. Auditoría y permisos
+   - Auditoría (pantalla, listado, resumen y Excel) solo para ADMINISTRADOR,
+     exigido en Django (`inventario/permisos.py`). Filtro "Cambios de inventario
+     y compras". Gestión de compras/lotes: ADMINISTRADOR o BODEGA.
+
+7. Escáner
+   - Cámara (html5-qrcode): códigos de barras/QR del producto.
+   - Pistola lectora USB/Bluetooth en modo teclado (`useLectorCodigo.js`) en
+     Insumos, Movimientos y Trazabilidad.
+
+8. Corrección del parpadeo
+   - Causa (reproducida en Firefox 161, grabación a 60 fps): los modales con
+     animación CSS @keyframes se pintaban un cuadro con su estado final antes de
+     iniciar el fundido. Solución: modales con <Transition> de Vue.
+   - Se reemplazaron los confirm()/alert() nativos por los diálogos de la app.
+
+9. Base de datos
+   - Causa del fallo de órdenes: la BD local se creó con migraciones de la rama
+     antigua (0002_detalleordencompra..., 0003_anulaciones) que dejaron columnas
+     NOT NULL sin default en 8 tablas.
+
+10. Puesta en marcha en otro equipo
+   - README.md con arranque desde cero; comandos `crear_administrador` y
+     `datos_demo` (repetible, datos ficticios DEMO).
+   - SECRET_KEY y DEBUG pasan a variables de entorno (DJANGO_SECRET_KEY,
+     DJANGO_DEBUG); `backend/.env.example` documenta los nombres.
+   - Puertos, nombres de contenedor y URL de la API configurables
+     (FRONTEND_PORT, BACKEND_PORT, DB_HOST_PORT, MARO_PREFIX, VITE_API_URL).
+
+11. Verificación
+   - Pruebas automáticas (`python manage.py test inventario`): 12 OK. Cubren
+     recorrido crítico → completar → enviar → recepción parcial 6/10, doble
+     recepción, lotes bloqueados, retiro, conteo con aprobación, disponibilidad
+     de kits, permisos de auditoría y comandos de datos.
+   - Recorrido HTTP contra el backend (28 comprobaciones OK).
+   - Migraciones probadas en copia de la BD histórica y en BD limpia.
+   - Firefox (instancia automatizada): parpadeo antes/después en claro y oscuro
+     (5 destellos → 0); campana: contador, grupos, filtros, teclado, estado sin
+     alertas y vista móvil (27 comprobaciones OK).
+
+12. Pendientes
+   - Pistola lectora física: NO probada con un dispositivo real.
+   - La app completa no es responsive en móvil (sidebar fijo).
+   - Aprobación de conteos: un administrador puede aprobar su propio conteo.
+   - Revocar el App Password de Gmail que quedó en el historial de Git
+     (commit inicial db3327d) y crear uno nuevo en backend/.env.
+=============================================================================

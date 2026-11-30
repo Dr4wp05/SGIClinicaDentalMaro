@@ -10,6 +10,8 @@ import KitsView from '@/views/KitsView.vue'
 import LoginView from '@/views/LoginView.vue'
 import CuentaView from '@/views/CuentaView.vue'
 import RecuperarPasswordView from '@/views/RecuperarPasswordView.vue'
+import AlertasView from '@/views/AlertasView.vue'
+import LotesView from '@/views/LotesView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -48,7 +50,20 @@ const router = createRouter({
       path: '/auditoria',
       name: 'auditoria',
       component: AuditoriaView,
-      meta: { requiresAuth: true, roles: ['ADMINISTRADOR', 'BODEGA', 'DENTISTA', 'ASISTENTE'] }
+      // Solo administradores (el backend también lo exige)
+      meta: { requiresAuth: true, roles: ['ADMINISTRADOR'] }
+    },
+    {
+      path: '/alertas',
+      name: 'alertas',
+      component: AlertasView,
+      meta: { requiresAuth: true, roles: ['ADMINISTRADOR', 'BODEGA'] }
+    },
+    {
+      path: '/lotes',
+      name: 'lotes',
+      component: LotesView,
+      meta: { requiresAuth: true, roles: ['ADMINISTRADOR', 'BODEGA'] }
     },
     {
       path: '/cuenta',

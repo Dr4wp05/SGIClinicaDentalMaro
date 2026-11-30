@@ -1,13 +1,10 @@
 <template>
   <div class="fixed top-4 right-4 z-[100] flex flex-col gap-2 w-full max-w-sm pointer-events-none">
-    <TransitionGroup
-      enter-active-class="animate-slide-up"
-      leave-active-class="animate-fade-in"
-    >
+    <TransitionGroup name="toast">
       <div
         v-for="t in toasts"
         :key="t.id"
-        class="pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border bg-white animate-slide-up"
+        class="pointer-events-auto flex items-start gap-3 p-4 rounded-2xl border backdrop-blur-xl shadow-[0_18px_40px_-16px_rgba(12,74,110,0.35)]"
         :class="clasePorTipo(t.tipo)"
         role="alert"
       >
@@ -32,11 +29,11 @@ import { useToast } from '@/composables/useToast'
 const { toasts, quitar } = useToast()
 
 const clasePorTipo = (tipo) => ({
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-  error:   'border-rose-200 bg-rose-50 text-rose-900',
-  warning: 'border-amber-200 bg-amber-50 text-amber-900',
-  info:    'border-sky-200 bg-sky-50 text-sky-900',
-}[tipo] || 'border-slate-200 bg-white text-slate-900')
+  success: 'border-emerald-200/80 bg-emerald-50/85 text-emerald-900',
+  error:   'border-rose-200/80 bg-rose-50/85 text-rose-900',
+  warning: 'border-amber-200/80 bg-amber-50/85 text-amber-900',
+  info:    'border-sky-200/80 bg-sky-50/85 text-sky-900',
+}[tipo] || 'border-white/80 bg-white/85 text-slate-900')
 
 const iconoPorTipo = (tipo) => ({
   success: CheckCircle2,

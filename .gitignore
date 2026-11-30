@@ -5,6 +5,7 @@
 .env.*
 backend/.env
 backend/.env.*
+!backend/.env.example
 backend/config/contraAppGoogle.txt
 contraseñaAppGoogle.txt
 *.pem
@@ -54,3 +55,10 @@ Thumbs.db
 .idea/
 .obsidian/
 .aider*
+
+# ==========================================
+# Archivos locales de cada equipo
+# ==========================================
+docker-compose.override.yml
+.respaldos-locales/
+*.dump

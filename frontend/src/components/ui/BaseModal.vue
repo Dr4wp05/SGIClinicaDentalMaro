@@ -1,15 +1,16 @@
 <template>
   <Teleport to="body">
+    <Transition name="modal">
     <div
       v-if="visible"
-      class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fade-in"
+      class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-ink-950/50"
       @click.self="cerrar"
     >
       <div
-        class="bg-white rounded-2xl shadow-2xl w-full animate-slide-up max-h-[90vh] flex flex-col"
+        class="modal-panel bg-white/95 border border-white/80 rounded-[28px] shadow-2xl w-full max-h-[90vh] flex flex-col"
         :class="tamanoClase"
       >
-        <div class="flex items-start justify-between px-6 py-4 border-b border-slate-100">
+        <div class="flex items-start justify-between px-6 py-4 border-b border-slate-200/50">
           <div>
             <h2 class="text-lg font-bold text-slate-900">{{ titulo }}</h2>
             <p v-if="subtitulo" class="text-xs text-slate-500 mt-0.5">{{ subtitulo }}</p>
@@ -17,7 +18,7 @@
           <button
             type="button"
             @click="cerrar"
-            class="text-slate-400 hover:text-slate-700 transition-colors cursor-pointer p-1 rounded-lg hover:bg-slate-100"
+            class="text-slate-400 hover:text-slate-700 transition-all duration-300 cursor-pointer p-1.5 rounded-full hover:bg-slate-100 hover:rotate-90"
             aria-label="Cerrar"
           >
             <X class="w-5 h-5" />
@@ -28,11 +29,12 @@
           <slot />
         </div>
 
-        <div v-if="$slots.footer" class="px-6 py-4 border-t border-slate-100 bg-slate-50/60 rounded-b-2xl">
+        <div v-if="$slots.footer" class="px-6 py-4 border-t border-slate-200/50 bg-white/40 rounded-b-[28px]">
           <slot name="footer" />
         </div>
       </div>
     </div>
+    </Transition>
   </Teleport>
 </template>
 

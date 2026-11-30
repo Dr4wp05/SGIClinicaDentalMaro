@@ -412,6 +412,16 @@ export const useInventoryStore = defineStore('inventory', {
       }
     },
 
+    async crearOrdenManual(payload) {
+      try {
+        const response = await api.post('ordenes-compra/crear-manual/', payload)
+        await this.fetchOrdenesCompra()
+        return response.data
+      } catch (err) {
+        throw new Error(this.extraerMensajeError(err, 'Error al crear la orden de compra'))
+      }
+    },
+
     async cambiarEstadoOrden(idOrden, nuevoEstado) {
       try {
         const response = await api.post(`ordenes-compra/${idOrden}/cambiar_estado/`, { estado: nuevoEstado })

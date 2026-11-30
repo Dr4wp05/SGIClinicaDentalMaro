@@ -31,9 +31,17 @@ def _cargar_env(path: Path) -> None:
 
 _cargar_env(BASE_DIR / '.env')
 
-SECRET_KEY = 'django-insecure-7%qev^blpt2+5woo*krr8tm31zlc7f3deu^ee%-@!nim0tgv'
+# Modo desarrollo por defecto. En producción: DJANGO_DEBUG=False.
+DEBUG = os.getenv('DJANGO_DEBUG', 'True').lower() in ('true', '1', 'yes')
 
-DEBUG = True
+# La clave se define en el entorno (backend/.env o variable DJANGO_SECRET_KEY).
+# Solo en DEBUG se usa una clave de desarrollo NO secreta para que el proyecto
+# arranque recién clonado; fuera de DEBUG es obligatoria.
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', '').strip()
+if not SECRET_KEY:
+    if not DEBUG:
+        raise RuntimeError('Falta DJANGO_SECRET_KEY: es obligatoria cuando DJANGO_DEBUG=False.')
+    SECRET_KEY = 'django-insecure-solo-desarrollo-local-no-usar-en-produccion'
 
 ALLOWED_HOSTS = ['*']
 
