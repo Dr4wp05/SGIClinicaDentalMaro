@@ -174,7 +174,18 @@ export const useAuthStore = defineStore('auth', {
       localStorage.setItem('user_info', JSON.stringify(this.user))
     },
 
-    logout() {
+    async logout() {
+      // Dejamos constancia del cierre de sesión en la bitácora de auditoría
+      // ANTES de descartar los tokens locales. Si el token ya expiró o la
+      // petición falla, igualmente limpiamos la sesión en el cliente.
+      try {
+        if (this.token) {
+          await api.post('auth/logout/')
+        }
+      } catch (err) {
+        console.warn('No se pudo registrar el cierre de sesión en auditoría:', err)
+      }
+
       this.token = null
       this.refreshToken = null
       this.user = null
