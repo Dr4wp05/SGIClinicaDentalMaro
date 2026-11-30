@@ -1230,3 +1230,130 @@ class RegistrarUsuarioView(APIView):
             'password_generada': password_generada,
             'email_enviado': enviado,
         }, status=status.HTTP_201_CREATED)
+
+
+# ---------------------------------------------------------------------------
+# MI CUENTA: PERFIL Y CAMBIO DE CONTRASEÑA DEL USUARIO AUTENTICADO
+# ---------------------------------------------------------------------------
+class PerfilUsuarioView(APIView):
+    """
+    Datos del usuario autenticado (Mi Cuenta).
+
+      - GET:   devuelve username, nombres, email, rol y teléfono.
+      - PATCH: actualiza nombres, email y teléfono del propio usuario.
+
+    El teléfono vive en ``PerfilUsuario``; se protege con ``hasattr`` para no
+    romper si el modelo cambia.
+    """
+    permission_classes = [IsAuthenticated]
+
+    @staticmethod
+    def _serializar(user):
+        perfil = getattr(user, 'perfil', None)
+        return {
+            'id': user.id,
+            'username': user.username,
+            'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'rol': perfil.rol if perfil else 'ASISTENTE',
+            'telefono': (getattr(perfil, 'telefono', '') or '') if perfil else '',
+        }
+
+    def get(self, request):
+        return Response(self._serializar(request.user), status=status.HTTP_200_OK)
+
+    def patch(self, request):
+        user = request.user
+        data = request.data or {}
+
+        if 'first_name' in data:
+            user.first_name = (data.get('first_name') or '').strip()
+        if 'last_name' in data:
+            user.last_name = (data.get('last_name') or '').strip()
+        if 'email' in data:
+            email_nuevo = (data.get('email') or '').strip().lower()
+            if email_nuevo and User.objects.filter(
+                email__iexact=email_nuevo
+            ).exclude(pk=user.pk).exists():
+                return Response(
+                    {'error': 'Ese correo ya está en uso por otro usuario.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            user.email = email_nuevo
+        user.save()
+
+        perfil = getattr(user, 'perfil', None)
+        if perfil is not None and hasattr(perfil, 'telefono') and 'telefono' in data:
+            perfil.telefono = (data.get('telefono') or '').strip()
+            perfil.save(update_fields=['telefono'])
+
+        registrar_log(
+            'AUTENTICACION',
+            'Perfil de usuario actualizado',
+            usuario=user,
+            detalle='Actualización de datos personales desde "Mi Cuenta".',
+            request=request,
+        )
+        return Response(self._serializar(user), status=status.HTTP_200_OK)
+
+
+class CambiarPasswordView(APIView):
+    """Cambio de contraseña del usuario autenticado (valida la actual)."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        actual = (request.data.get('password_actual') or '').strip()
+        nueva = (request.data.get('password_nueva') or '').strip()
+
+        if not actual or not nueva:
+            return Response(
+                {'error': 'Debes indicar la contraseña actual y la nueva.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not user.check_password(actual):
+            registrar_log(
+                'AUTENTICACION',
+                'Cambio de contraseña fallido',
+                usuario=user,
+                detalle='La contraseña actual no coincide.',
+                resultado='ERROR',
+                request=request,
+            )
+            return Response(
+                {'error': 'La contraseña actual es incorrecta.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if actual == nueva:
+            return Response(
+                {'error': 'La nueva contraseña debe ser distinta a la actual.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            validate_password(nueva, user=user)
+        except DjangoValidationError as exc:
+            return Response(
+                {'error': ' '.join(exc.messages)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.set_password(nueva)
+        user.save(update_fields=['password'])
+        # Invalidar cualquier OTP pendiente del usuario
+        OTPCode.objects.filter(user=user, usado=False).update(usado=True)
+
+        registrar_log(
+            'AUTENTICACION',
+            'Contraseña cambiada',
+            usuario=user,
+            detalle='El usuario cambió su contraseña desde "Mi Cuenta".',
+            request=request,
+        )
+        return Response(
+            {'message': 'Contraseña actualizada correctamente.'},
+            status=status.HTTP_200_OK,
+        )
