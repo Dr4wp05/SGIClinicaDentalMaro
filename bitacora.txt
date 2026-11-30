@@ -340,4 +340,63 @@ Commit base: b589c48 - feat: implementar recuperación de contraseña y correos 
    - Autenticación con App Password de 16 caracteres (requiere verificación
      en 2 pasos activa; nunca la contraseña normal de la cuenta).
 =============================================================================
-=============================================================================           
+
+=============================================================================
+SESIÓN: CIERRE DE LA ETAPA 4.3 - AUDITORÍA UNIFICADA (BACKEND)
+Fecha: 2026-11-29
+=============================================================================
+
+1. Diagnóstico inicial
+   - Se revisaron `models.py`, `serializers.py`, `views.py`, `config/urls.py`.
+   - `backend/inventario/audit.py` NO existía: no había helper `registrar_log`
+     ni llamadas a auditoría en las vistas de autenticación.
+   - `AuditoriaViewSet` ya era `ReadOnlyModelViewSet` con filtros y exportación
+     a Excel, pero sin paginación explícita, sin filtros por `usuario`/`accion`
+     y sin registrar el evento de exportación.
+   - `RegistroAuditoria` carecía de inmutabilidad a nivel de modelo.
+
+2. Cambios aplicados en backend
+   - `backend/inventario/audit.py` (NUEVO):
+     * `registrar_log(categoria, accion, usuario, detalle, resultado, request)`
+       extrae IP (incluye `X-Forwarded-For`) y adjunta User-Agent truncado.
+       Es defensivo: cualquier fallo se registra en logs y devuelve `None`,
+       sin romper la operación principal.
+     * `AuditoriaAccesoMixin`: registra en categoría `MONITOREO` el acceso
+       (`list`) a un módulo, usando el atributo `modulo_auditoria`.
+   - `backend/inventario/models.py`:
+     * `RegistroAuditoria.save()` bloquea updates (`ValueError` si no es
+       creación) y `RegistroAuditoria.delete()` bloquea borrados.
+       La bitácora queda append-only.
+   - `backend/inventario/views.py`:
+     * `CustomTokenObtainPairView`: registra login fallido (`ERROR`) y
+       credenciales válidas + OTP despachado (`EXITO`).
+     * `VerifyOTPView`: registra éxito (incluido el código maestro de DEBUG)
+       y todas las rutas de error (usuario inexistente, sin OTP, expirado,
+       demasiados intentos, código incorrecto).
+     * `RecuperarSolicitarView` / `RecuperarVerificarView` /
+       `RecuperarRestablecerView`: registran solicitud, verificación de OTP,
+       restablecimiento y cada fallo en categoría `AUTENTICACION`.
+     * `LogoutView` (NUEVO): endpoint `POST /api/auth/logout/` que deja
+       constancia del cierre de sesión.
+     * `AuditoriaPagination`: 50 registros por página (`page_size` configurable
+       hasta 200). `AuditoriaViewSet` la usa y añade filtros `usuario` y
+       `accion`; el `exportar` registra el evento `MONITOREO` con el total.
+     * Accesos a módulos instrumentados con `AuditoriaAccesoMixin` en:
+       `ProductoViewSet` (Insumos), `ProveedorViewSet`, `OrdenCompraViewSet`
+       y `KitProcedimientoViewSet`.
+   - `backend/config/urls.py`: ruta `api/auth/logout/` registrada.
+
+3. Decisiones de diseño
+   - La auditoría nunca debe romper una operación de negocio: `registrar_log`
+     captura cualquier excepción y la registra en `logging`.
+   - Los `<list>` de módulos se auditan con el mixin (sin tocar el resto de
+     acciones) para mantener bajo acoplamiento.
+   - Los logs se conservan inmutables: ni el ORM ni la API permiten update o
+     delete sobre `RegistroAuditoria`.
+
+4. Pendientes (no abordados en esta sesión, por alcance)
+   - Frontend: no se modificó nada (el endpoint `/api/auth/logout/` queda
+     disponible para invocación desde el layout).
+   - Etapa 5: Terraform (EC2 + RDS + SG), Nginx + SSL, `.env.prod`,
+     `DEBUG=False` y build de Vite. Es el único bloque a atacar.
+=============================================================================

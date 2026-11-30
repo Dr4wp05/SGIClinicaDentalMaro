@@ -11,17 +11,13 @@ SISTEMA DE GESTIÓN DE INVENTARIO - CLÍNICA DENTAL MARÓ
 #############################################################################
 # SIGUIENTE Y ÚNICO MÓDULO A ATACAR EN LA PRÓXIMA SESIÓN                     #
 #                                                                           #
-#   ETAPA 4.3 - CIERRE DE LA AUDITORÍA UNIFICADA (BACKEND)                  #
-#   * Verificar si existe `backend/inventario/audit.py` con el helper        #
-#     `registrar_log` y si está efectivamente cableado en las vistas.       #
-#   * Instrumentar eventos de autenticación (login OK, login fallido,        #
-#     logout, MFA verificado, recuperación de contraseña) en categoría       #
-#     AUTENTICACION sobre el modelo `RegistroAuditoria`.                     #
-#   * Instrumentar accesos a módulos y exportaciones (categoría MONITOREO).  #
-#   * Probar `GET /api/auditoria/` y `GET /api/auditoria/exportar/`          #
-#     respetando filtros y la inmutabilidad de los registros.                #
+#   ETAPA 5 - INFRAESTRUCTURA Y DESPLIEGUE (AWS & TERRAFORM)                #
+#   * Scripts Terraform (IaC): EC2, Security Groups y RDS PostgreSQL.       #
+#   * Nginx como proxy inverso con SSL/HTTPS.                               #
+#   * Variables `.env.prod`, `DEBUG=False`, build de Vite (`npm run build`). #
 #                                                                           #
-#   NO abrir Etapa 5 (Terraform, Nginx/SSL, .env.prod) hasta cerrar 4.3.    #
+#   La Etapa 4 (Cuenta de Usuario, Recuperación y Auditoría Unificada)      #
+#   quedó COMPLETADA en la sesión del 2026-11-29.                           #
 #############################################################################
 
 -----------------------------------------------------------------------------
